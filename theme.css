@@ -1,0 +1,9 @@
+:root {
+  --accent: #23c9b5;
+  --accent-ink: #061e1b;
+  --accent-soft: #23c9b51a;
+  --accent-border: #23c9b580;
+  accent-color: var(--accent);
+}
+:focus-visible {outline: 2px solid var(--accent); outline-offset: 3px}
+::selection {background: #23c9b54d; color: white}

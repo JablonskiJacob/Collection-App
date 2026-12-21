@@ -2,7 +2,7 @@
 [data-cover]>.hero,[data-cover]>.panel{width:100%}
 [data-cover]>.panel{position:relative;isolation:isolate;overflow:hidden;min-height:122px;padding-top:42px}
 [data-cover]>.cover-control{display:grid;place-items:center;position:absolute;right:10px;top:10px;width:34px;height:34px;background:#111820bc;color:white;border-radius:50%;padding:0;border:1px solid #ffffff33;cursor:pointer}
-.cover-control:hover{background:#111820;color:#ccfa78}
+.cover-control:hover{background:#111820;color:var(--accent)}
 .cover-control svg{margin:0;width:17px;height:17px;transform:none;filter:none}
 [data-cover] .cover-image{position:absolute;z-index:-1;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%;margin:0;border-radius:0;mask-image:linear-gradient(90deg,#0002,#000)}
 [data-cover] .cover-image~svg{visibility:hidden}

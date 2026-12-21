@@ -43,7 +43,7 @@
 .profile-info p {margin:0;color:#c3c9d1}
 .profile-badges {display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
 .profile-badges span {font-size:12px;font-weight:600;border-radius:7px;padding:5px 9px;background:#2c3138}
-.profile-badges span:first-child {background:#ccfa781b;color:var(--lime)}
+.profile-badges span:first-child {background:var(--accent-soft);color:var(--accent)}
 .profile-info dl>div {display:grid;grid-template-columns:1fr 1.4fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
 .profile-info dt {color:#afb4bf}
 .profile-info dd {margin:0;text-align:right;font-weight:600}

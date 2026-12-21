@@ -23,36 +23,36 @@
 .toggle span{border-radius:0}
 .toggle label:first-child span{border-radius:7px 0 0 7px}
 .toggle label:last-child span{border-radius:0 7px 7px 0}
-.toggle input:checked+span,#entry label:has(input[type=checkbox]:checked){border-color:#95b963;color:var(--lime);background:#293422}
+.toggle input:checked+span,#entry label:has(input[type=checkbox]:checked){border-color:var(--accent);color:var(--accent);background:#153532}
 .toggle input:focus-visible+span{outline:2px solid white}
 #entry .variant{align-self:end}
-#entry input[type=checkbox]{accent-color:var(--lime);margin:0;width:15px;height:15px}
+#entry input[type=checkbox]{accent-color:var(--accent);margin:0;width:15px;height:15px}
 .flags{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
 #entry .flags label{padding:0 9px;font-size:12px;height:34px}
 #entry footer{border-top:1px solid var(--line);display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 #entry footer .row{margin-left:auto}
-#summary{font-size:13px;color:var(--lime);overflow-wrap:anywhere}
+#summary{font-size:13px;color:var(--accent);overflow-wrap:anywhere}
 #entry #options{position:fixed;background:#26292e;border:1px solid #454952;border-radius:9px;box-shadow:0 12px 40px #0009;overflow:auto;overscroll-behavior:contain;padding:4px;z-index:10}
 #options [role=option]{padding:10px 12px;cursor:pointer;border-radius:6px;font-size:14px}
 #options small{display:block;margin-top:3px;font-size:12px}
-#options [role=option]:hover,#options [aria-selected=true]{background:#383f34;color:var(--lime)}
+#options [role=option]:hover,#options [aria-selected=true]{background:#23413e;color:var(--accent)}
 .thumb img{max-height:88px;width:auto;margin:12px 0 0}
 @media(max-width:780px){#entry .body{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px;scrollbar-gutter:auto}#entry .top,#entry footer{padding:10px}#entry section{padding:12px}#entry input,#entry select{font-size:16px}#entry footer button{padding:10px}#entry .top h2{font-size:19px}#entry .top{gap:4px}#entry #reference{min-height:32px}}
 .filebox{position:relative;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:38px;height:40px;border:1px dashed #606671;border-radius:7px;text-align:center;margin-top:5px;padding:0 8px}
 #entry .filebox input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer}
-.filebox:focus-within{outline:1px solid var(--lime)}
+.filebox:focus-within{outline:1px solid var(--accent)}
 #entry #reference{min-height:30px}
 @media(min-width:781px) and (max-height:800px){#entry .body{padding:12px;gap:10px}#entry section{padding:12px}#entry .top,#entry footer{padding:10px 18px}}
 .traits{margin-top:14px;gap:6px}
 .traits button,.pcNames button{font-size:13px;border-radius:20px;padding:7px 12px}
-.traits button[aria-pressed=true]{color:var(--lime);background:#283222;border-color:#91af62}
+.traits button[aria-pressed=true]{color:var(--accent);background:#14352f;border-color:var(--accent-border)}
 .pcNames{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .hero strong{max-width:68%;overflow:hidden;overflow-wrap:anywhere;max-height:2.1em}
 #results .binder{background:linear-gradient(100deg,#25282c,#131518);border:1px solid #393b40;box-shadow:0 16px 50px #0004,inset 7px 0 #35383c}
 #results .binder .tile{border:1px solid #393c42;padding:6px;background:#191b1f;border-radius:6px}
-#results .binder .tile:hover{border-color:var(--lime)}
-#results .tile:focus-visible{outline:2px solid var(--lime)}
-#results .tile small:last-child{color:#b6ce9e}
+#results .binder .tile:hover{border-color:var(--accent)}
+#results .tile:focus-visible{outline:2px solid var(--accent)}
+#results .tile small:last-child{color:#88d9cf}
 .tools select{font-size:14px}
 @media(max-width:760px){.tools input{flex-basis:100%}.tools select{flex:1;min-width:100px;padding:9px}.tools #sort{flex-basis:55%}.traits button{padding:6px 9px;font-size:12px}#results .binder .tile{padding:2px}.hero strong{max-width:64%}}
 .lookup-dialog{width:min(540px,94%);overflow:hidden;max-height:90dvh}
@@ -62,18 +62,18 @@
 .lookup-dialog .result small{display:block;margin-top:4px}
 .lookup-dialog .result a{font-size:12px}
 #entry .keep{display:flex;gap:6px;align-items:center;font-size:12px}
-#entry #lookup{padding:6px 10px;background:#27331e;color:var(--lime);border-color:#516838}
+#entry #lookup{padding:6px 10px;background:#123531;color:var(--accent);border-color:#28796e}
 #entry .seriesTitle{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;min-height:24px}
 #entry .seriesTitle h3{margin:0}
 #entry #reuse{padding:3px 8px;margin:0;font-size:12px}
 @media(max-width:560px){#entry footer .row{gap:6px;width:100%}#entry footer button{font-size:12px;padding:9px 8px}#entry .keep{width:100%}#entry footer{gap:5px}#entry #summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}}
 .tracker{background:#1c1f22;border:1px solid var(--line);border-radius:12px;margin:16px 0 22px;padding:16px;gap:20px}
 .tracker small{display:block;margin-top:4px}
-.tracker progress{flex:1;min-width:90px;height:10px;accent-color:var(--lime)}
+.tracker progress{flex:1;min-width:90px;height:10px;accent-color:var(--accent)}
 .lookup-dialog .row select{width:auto;font-size:13px;padding:9px;max-width:100%}
 .lookup-dialog .row input{flex:1;min-width:120px}
-.lookup-dialog .result button.owned{border-color:#637951}
-.lookup-dialog .result button.owned small:last-child{color:var(--lime)}
+.lookup-dialog .result button.owned{border-color:#28796e}
+.lookup-dialog .result button.owned small:last-child{color:var(--accent)}
 .lookup-dialog .result a{white-space:nowrap}
 .lookup-dialog{display:none}
 .lookup-dialog[open]{display:flex;flex-direction:column}
@@ -81,7 +81,7 @@
 #entry label.visibility{display:flex;align-items:flex-start;gap:10px;padding:11px;margin-top:12px;background:#14171a;border:1px solid #393c42;border-radius:8px;cursor:pointer;color:#fff}
 #entry label.visibility input{width:16px;height:16px;margin:2px 0;flex:none}
 #entry label.visibility small{display:block;font-size:12px;margin-top:3px;line-height:1.35}
-#entry label.visibility:has(:checked){border-color:var(--lime)}
+#entry label.visibility:has(:checked){border-color:var(--accent)}
 #entry .photo-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
 #entry .photo-pair img{max-width:100%;max-height:88px;width:auto;margin:12px auto 0}
 #entry label.visibility:has(:disabled){opacity:.58;cursor:not-allowed}
@@ -94,8 +94,8 @@
 #entry #error:not(:empty){max-height:5em;overflow:auto;overflow-wrap:anywhere}
 #entry #options{overflow-wrap:anywhere;touch-action:pan-y;scrollbar-gutter:stable}
 #entry .photo-pair{margin-top:12px}
-#entry .lookup input:focus-visible,#entry button:focus-visible{outline:2px solid var(--lime);outline-offset:1px}
-#entry .toggle label:has(input:focus-visible){outline:2px solid var(--lime)}
+#entry .lookup input:focus-visible,#entry button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#entry .toggle label:has(input:focus-visible){outline:2px solid var(--accent)}
 #entry .flags label:has(input:focus-visible){outline:2px solid white}
 #entry #summary{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #entry.compact .top,#entry.compact footer{padding:5px 10px;gap:4px}
@@ -128,6 +128,6 @@
   #entry .top button{padding:7px 9px}
   #entry .body section:not(.classification) .fields:not(.photo-pair){grid-template-columns:1fr}
 }
-.match-switch button{padding:6px 12px;margin-top:8px;font-size:13px;color:var(--lime)}
+.match-switch button{padding:6px 12px;margin-top:8px;font-size:13px;color:var(--accent)}
 .lookup-dialog .matches{min-height:0}
 #entry #lookup{white-space:nowrap}
