@@ -132,3 +132,8 @@
 .lookup-dialog .matches{min-height:0}
 #entry #lookup{white-space:nowrap}
 #options .run{float:right;color:var(--accent);font-variant-numeric:tabular-nums;margin-left:10px}
+
+.phone-pair{margin:14px 0;text-align:center}
+.phone-pair button,.phone-pair strong{color:#23c9b5}
+.phone-pair canvas{display:block;margin:14px auto;border-radius:10px;max-width:100%}
+.phone-pair p{font-size:14px;line-height:1.5;max-width:36ch;margin:10px auto}

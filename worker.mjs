@@ -63,6 +63,7 @@ async function ensureTable(db) {
 
 export async function api(req, db, bucket) {
   const url = new URL(req.url)
+  if(url.pathname.startsWith('/cloud/pair'))return pairing(req,db,url)
   if(url.pathname.startsWith('/cloud/photos/'))return photo(req,db,bucket,url.pathname.slice('/cloud/photos/'.length))
   if (url.pathname === '/cloud/login') {
     if (req.method !== 'GET') return fail(405, 'Method not allowed')
@@ -173,4 +174,43 @@ async function photo(req,db,bucket,id){
   if(!await db.prepare('SELECT 1 FROM vault_photos WHERE id=?').bind(id).first())return fail(507,'Vault storage cap reached')
   await bucket.put(key,bytes,{sha256:digest,httpMetadata:{contentType:'image/jpeg'}})
   return json({id})
+}
+
+async function pairing(req,db,url){
+  const method=req.method
+  if(method!=='GET'&&req.headers.get('Origin')!==url.origin)return fail(403,'Same-origin only')
+  if(url.pathname==='/cloud/pair'&&method==='POST'){
+    await db.prepare('CREATE TABLE IF NOT EXISTS vault_pairs (id TEXT PRIMARY KEY, expires INTEGER, front TEXT, back TEXT, front_id TEXT, back_id TEXT)').run()
+    await db.prepare('DELETE FROM vault_pairs WHERE expires<=?').bind(Date.now()).run()
+    const id=crypto.randomUUID(),expires=Date.now()+900000
+    await db.prepare('INSERT INTO vault_pairs(id,expires) VALUES(?,?)').bind(id,expires).run()
+    return json({id,expires})
+  }
+  const match=url.pathname.match(/^\/cloud\/pair\/([a-f0-9-]{36})(?:\/(camera|front|back))?$/)
+  if(!match)return fail(404,'Unknown pairing')
+  const [,id,side]=match
+  if(side==='camera'&&method==='GET'){
+    return new Response(null,{status:302,headers:{...privateHeaders,Location:'/camera/#'+id}})
+  }
+  if(!side&&method==='DELETE'){
+    await db.prepare('DELETE FROM vault_pairs WHERE id=?').bind(id).run()
+    return json({closed:true})
+  }
+  const gone=()=>fail(410,'Pairing ended')
+  if(method==='GET'){
+    const columns=side?side+' AS image, '+side+'_id AS version':'expires,front_id,back_id'
+    const row=await db.prepare('SELECT '+columns+' FROM vault_pairs WHERE id=? AND expires>?').bind(id,Date.now()).first()
+    return row?json(row):gone()
+  }
+  if(method!=='PUT'||!['front','back'].includes(side))return fail(405,'Method not allowed')
+  const image=await readBody(req)
+  if(!image||image.length>800000)return fail(413,'Image too large')
+  try{
+    if(!image.startsWith('data:image/jpeg;base64,/9j/'))throw Error()
+    const bytes=atob(image.slice(23))
+    if(!bytes.endsWith('\xff\xd9'))throw Error()
+  }catch{return fail(400,'Expected JPEG')}
+  const result=await db.prepare('UPDATE vault_pairs SET '+side+'=?, '+side+'_id=? WHERE id=? AND expires>?')
+    .bind(image,crypto.randomUUID(),id,Date.now()).run()
+  return result.meta.changes?json({received:true}):gone()
 }

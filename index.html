@@ -42,7 +42,7 @@ function list(){let a=orderCards(data().filter(filterCard))
 let n=binder?9:60;offset=Math.min(offset,Math.max(0,Math.floor((a.length-1)/n)*n));let b=a.slice(offset,offset+n)
 $('results').innerHTML=`<div class=row><p>${count(a)} cards · ${a.length} unique</p>${a.length>n?`<button class=end ${offset?'':'disabled'} onclick="offset-=${n};list()">←</button> ${offset/n+1} / ${Math.ceil(a.length/n)} <button ${offset+n>=a.length?'disabled':''} onclick="offset+=${n};list()">→</button>`:''}</div>${a.length?`<div class="grid ${binder?'binder':''}">${b.map(tile).join('')}${binder?'<div class=slot></div>'.repeat(9-b.length):''}</div>`:'<p class=empty>No matching cards. Try resetting the filters or adding a card.</p>'}`}
 </script>
-<script src="basketball.js"></script><script src="football.js"></script><script src="baseball.js"></script><script src="hockey.js"></script><script src="showcase.js"></script><script src="cloud.js"></script><script src="lookup.js"></script><script src="maddy.js"></script><script src="jacy.js"></script><script src="teams.js"></script><script src="guide.js"></script><script src="profile.js"></script><script src="backup.js"></script><script src="browse.js"></script>
+<script src="basketball.js"></script><script src="football.js"></script><script src="baseball.js"></script><script src="hockey.js"></script><script src="showcase.js"></script><script src="cloud.js"></script><script src="phone.js"></script><script src="lookup.js"></script><script src="maddy.js"></script><script src="jacy.js"></script><script src="teams.js"></script><script src="guide.js"></script><script src="profile.js"></script><script src="backup.js"></script><script src="browse.js"></script>
 <script>
 const box=$('box')
 let revision=0,saving=false
@@ -107,6 +107,21 @@ el.sport.value=c.sport||'Basketball'
 guide(f,c,i<0)
 if(again){$('keepPlayer').checked=again.keep;$('entry').querySelector('h2').textContent='Next card'}
 const photos=[['photo','image','filename','.thumb'],['backPhoto','imageBack','backfilename','.backthumb']]
+const mobile={}
+if(hosted&&owner)phonePair(f,box,(side,src)=>{
+ const [field,key,label,selector]=photos[side==='front'?0:1]
+ const input=el[field],img=document.createElement('img')
+ input.value=''
+ delete input.dataset.remove
+ mobile[field]=src
+ img.src=src
+ img.alt=side+' from phone'
+ f.querySelector(selector).replaceChildren(img)
+ $(label).textContent='From phone'
+ const clear=input.closest('label').querySelector('.clear-photo')
+ clear.hidden=false
+ clear.textContent='Remove photo'
+})
 for(const [field,key,label,selector] of photos){
  const input=el[field]
  if(!input)continue
@@ -131,13 +146,14 @@ for(const [field,key,label,selector] of photos){
  }
  input.onchange=()=>{
    delete input.dataset.remove
-   clear.hidden=!input.files.length&&!c[key]
+   clear.hidden=!input.files.length&&!mobile[field]&&!c[key]
    clear.textContent='Remove photo'
    const img=document.createElement('img'),file=input.files[0]
    $(label).textContent=file?.name||'＋ Choose photo'
    if(file){img.src=URL.createObjectURL(file);img.onload=()=>URL.revokeObjectURL(img.src)}
+   else if(mobile[field])img.src=mobile[field]
    else if(c[key])img.src=c[key]
-   f.querySelector(selector).replaceChildren(...(file||c[key]?[img]:[]))
+   f.querySelector(selector).replaceChildren(...(file||mobile[field]||c[key]?[img]:[]))
  }
 }
 if(i>=0)$('remove').onclick=()=>{if(confirm('Delete this card and all its copies?'))save(mine.filter(x=>x!==c))}
@@ -153,6 +169,7 @@ try{
  for(const [field,key] of photos){
    const file=form.get(field)
    if(file?.size)x[key]=await resizePhoto(file)
+   else if(mobile[field]&&!el[field].dataset.remove)x[key]=mobile[field]
    else if(c[key]&&!el[field]?.dataset.remove)x[key]=c[key]
  }
 }catch{if(f.isConnected)$('error').textContent='Please choose readable images.';return}

@@ -5,7 +5,7 @@ import {DatabaseSync} from 'node:sqlite'
 const origin='https://collection.sensed.fyi'
 const request=(path,options)=>new Request(origin+'/cloud/'+path,options)
 test('Owner data blocked without valid identity',async()=>{
- for(const path of ['login','library','session']){
+ for(const path of ['login','library','session','pair']){
  const res=await worker.fetch(request(path),{})
  assert.equal(res.status,403)
  assert.match(res.headers.get('Cache-Control'),/no-store/)
@@ -48,3 +48,4 @@ test('Private photos require an owner, write only once and round-trip outside D1
  assert.equal((await api(new Request(put(hash),{body:other}),db,bucket)).status,507)
  sql.close()
 })
+

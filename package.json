@@ -10,7 +10,9 @@
   "jose": "^6.1.0"
  },
  "devDependencies": {
+  "esbuild": "^0.28.2",
   "jsdom": "^29.1.1",
+  "qrcode": "^1.5.4",
   "wrangler": "4.176.0"
  }
 }

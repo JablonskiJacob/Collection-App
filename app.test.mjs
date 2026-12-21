@@ -311,3 +311,36 @@ test('Maddy #94 supports /499, shared print runs, and unnumbered finishes',async
  $('.tile').click()
  assert.match($('#box').textContent,/Pulsar \/499/)
 })
+
+test('Phone sends both sides into one private draft and closing invalidates the code',async t=>{
+ const env=database(t)
+ const {w,$,wait}=await load(t,env)
+ let path
+ w.VaultQR={toCanvas:async(canvas,url)=>{path=new URL(url).pathname.replace(/\/camera$/,'')}}
+ const timeout=w.setTimeout.bind(w)
+ w.setTimeout=(fn,ms,...args)=>timeout(fn,ms===2500?20:ms,...args)
+ $('#add').click()
+ $('.phone-pair button').click()
+ await wait(()=>path)
+ const call=(suffix,method='GET',body,site=origin)=>api(new Request(origin+path+suffix,{method,body,headers:{Origin:site}}),env.DB,env.PHOTOS)
+ assert.match((await call('/camera')).headers.get('Location'),/^\/camera\/#/)
+ const front='data:image/jpeg;base64,/9j/2Q==',back='data:image/jpeg;base64,/9j/4P/Z'
+ assert.equal((await call('/front','PUT',front,'https://example.org')).status,403)
+ assert.equal((await call('/front','PUT','invalid')).status,400)
+ assert.equal((await call('/front','PUT',front)).status,200)
+ assert.equal((await call('/back','PUT',back)).status,200)
+ await wait(()=>$('.backthumb img'))
+ assert.equal($('.thumb img').src,front)
+ assert.equal($('.backthumb img').src,back)
+ assert.equal(env.objects.size,0)
+ assert.doesNotMatch(await (await publicApi(new Request(origin+'/showcase/library'),env)).text(),/base64/)
+ $('.clear-photo').click()
+ assert.equal($('.thumb img'),null)
+ $('.clear-photo').click()
+ assert.equal($('.thumb img').src,front)
+ $('#entry').elements.player.value='Test'
+ $('#entry .primary').click()
+ await wait(()=>$('.tile'))
+ assert.equal(env.objects.size,2)
+ assert.equal((await call('/front','PUT',front)).status,410)
+})

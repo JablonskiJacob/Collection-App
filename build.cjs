@@ -5,3 +5,7 @@ for(const file of ['theme.css','covers.js','covers.css','vault-sports.jpg','vaul
 const icon='data:image/svg+xml;base64,'+fs.readFileSync('vault.svg').toString('base64')
 fs.writeFileSync('dist/index.html',fs.readFileSync('landing.html','utf8').replace('vault.svg',icon).replace('href="index.html"','href="./cards/"'))
 fs.writeFileSync('dist/cards/index.html',fs.readFileSync('index.html','utf8').replace(/const samples=\[.*?function data\(\)\{.*?\}/s,'function data(){return mine}').replace('vault.svg',icon).replace('href="landing.html"','href="../"'))
+fs.mkdirSync('dist/camera',{recursive:true})
+fs.copyFileSync('camera.html','dist/camera/index.html')
+fs.copyFileSync('phone.js','dist/cards/phone.js')
+require('esbuild').buildSync({stdin:{contents:"window.VaultQR=require('qrcode')",resolveDir:__dirname},bundle:true,minify:true,platform:'browser',outfile:'dist/cards/qr.js'})

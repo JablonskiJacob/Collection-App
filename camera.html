@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta name=referrer content=no-referrer>
+<title>Vault · Phone camera</title>
+<style>
+*{box-sizing:border-box}body{background:#101315;color:#fafafa;font:16px/1.45 system-ui;margin:0 auto;padding:24px 18px;max-width:480px;color-scheme:dark}
+h1{font-size:26px;margin:6px 0}b,#status{color:#23c9b5}b{letter-spacing:.18em;font-size:13px}
+p{color:#c0c7ca;margin:12px 0}fieldset{border:none;margin:0;padding:0;min-width:0}
+button,select,.take{display:block;width:100%;padding:14px;background:#252a2d;border:1px solid #42484a;border-radius:12px;font:inherit;font-weight:600;text-align:center;color:white;margin:9px 0}
+.take,#send{background:#23c9b5;color:#06221e}input{width:100%;accent-color:#23c9b5}
+canvas{display:block;max-width:100%;max-height:43vh;margin:auto;border-radius:6px}
+#hint{color:#ffd691}button:disabled,fieldset:disabled{opacity:.55}small{color:#acb5b8}
+</style>
+<body>
+<b>VAULT / CARDS</b><h1>Photograph your card</h1>
+<p role=status id=status>Checking pairing…</p>
+<fieldset disabled id=controls>
+<select id=side aria-label="Photo side"><option value=front>Front</option><option value=back>Back</option></select>
+<label class=take>Take photo<input hidden type=file capture=environment accept="image/*"></label>
+<label class=take style="background:#252a2d;color:white">Choose from library<input hidden type=file accept="image/*"></label>
+<section hidden id=review>
+<canvas></canvas><p id=hint></p>
+<label>Brightness <output>100%</output><input id=light type=range min=75 max=155 value=100></label>
+<button id=rotate>Rotate 90°</button>
+<button id=send>Send to draft</button>
+</section>
+</fieldset>
+<p>Keep the one-touch in its sleeve. Lay it flat on a dark surface and fill the frame. Hold your phone parallel with flash off.</p>
+<p>In dim light, bounce a lamp off a white wall beside the card. Move the lamp sideways until reflections leave the card.</p>
+<small>Photos go to the open draft. Review and save on your computer.</small>
+<script>
+const $=s=>document.querySelector(s),controls=$('#controls'),side=$('#side'),review=$('#review'),light=$('#light'),canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
+const id=location.hash.slice(1),path='/cloud/pair/'+id,msg=$('#status')
+let source,angle=0,ended=false
+async function request(suffix='',options={}){
+ const res=await fetch(path+suffix,{...options,redirect:'manual',cache:'no-store'})
+ if(!res.ok){
+   if([0,401,403,410].includes(res.status)){
+     ended=true
+     controls.disabled=true
+     throw Error(res.status===410?'Pairing ended. Scan a fresh code.':'Scan the code again and sign in as owner.')
+   }
+   throw Error('Could not connect. Please try again.')
+ }
+ return res.json()
+}
+async function start(){
+ if(!/^[a-f0-9-]{36}$/.test(id)){msg.textContent='Scan the code in the Vault card editor.';return}
+ try{
+   const state=await request()
+   controls.disabled=false
+   side.value=state.front_id&&!state.back_id?'back':'front'
+   msg.textContent='Connected · '+(state.front_id&&state.back_id?'Both photos sent':state.front_id?'Front sent':state.back_id?'Back sent':'Ready for photos')
+ }catch(e){msg.textContent=e.message+' Reopen the QR link to reconnect.'}
+}
+function draw(limit=1440){
+ const scale=Math.min(1,limit/Math.max(source.width,source.height))
+ const w=Math.round(source.width*scale),h=Math.round(source.height*scale)
+ canvas.width=angle%2?h:w
+ canvas.height=angle%2?w:h
+ ctx.save()
+ ctx.translate(canvas.width/2,canvas.height/2)
+ ctx.rotate(angle*Math.PI/2)
+ ctx.drawImage(source,-w/2,-h/2,w,h)
+ ctx.restore()
+ const frame=ctx.getImageData(0,0,canvas.width,canvas.height),pixels=frame.data
+ let bright=0,sum=0
+ const factor=light.value/100
+ for(let i=0;i<pixels.length;i+=4){
+   pixels[i]*=factor
+   pixels[i+1]*=factor
+   pixels[i+2]*=factor
+   if(Math.min(pixels[i],pixels[i+1],pixels[i+2])>248)bright++
+   sum+=pixels[i]*.21+pixels[i+1]*.72+pixels[i+2]*.07
+ }
+ ctx.putImageData(frame,0,0)
+ $('output').value=light.value+'%'
+ $('#hint').textContent=bright*4/pixels.length>.035?'Possible glare or white borders. Check detail before sending.':sum*4/pixels.length<65?'Looks dim. Try more side light or raise brightness.':''
+}
+for(const input of document.querySelectorAll('input[type=file]'))input.onchange=async()=>{
+ const file=input.files[0]
+ if(!file)return
+ input.value=''
+ controls.disabled=true
+ review.hidden=true
+ msg.textContent='Preparing preview…'
+ const url=URL.createObjectURL(file)
+ try{
+   source=new Image()
+   source.src=url
+   await source.decode()
+   light.value=100
+   angle=0
+   draw()
+   review.hidden=false
+   msg.textContent='Review the photo or take another.'
+ }catch{msg.textContent='Unable to open photo. Try a JPEG.'}
+ finally{URL.revokeObjectURL(url);controls.disabled=false}
+}
+light.oninput=()=>draw()
+$('#rotate').onclick=()=>{angle++;draw()}
+$('#send').onclick=async()=>{
+ controls.disabled=true
+ msg.textContent='Sending…'
+ try{
+   let image
+   for(const quality of [.89,.8,.7,.6,.5]){
+     image=canvas.toDataURL('image/jpeg',quality)
+     if(image.length<=800000)break
+   }
+   if(image.length>800000){draw(900);image=canvas.toDataURL('image/jpeg',.7)}
+   await request('/'+side.value,{method:'PUT',body:image})
+   msg.textContent=(side.value==='front'?'Front':'Back')+' sent. Check your desktop preview before saving.'
+   if(side.value==='front')side.value='back'
+   review.hidden=true
+   source=null
+ }catch(e){msg.textContent=e.message}
+ finally{controls.disabled=ended}
+}
+start()
+</script></body></html>
