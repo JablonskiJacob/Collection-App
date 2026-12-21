@@ -23,3 +23,28 @@ test('Owner library handles revisions and rejects other origins',async()=>{
  assert.deepEqual(await (await api(request('library'),db)).json(),{revision:2,cards})
  sql.close()
 })
+
+test('Private photos require an owner, write only once and round-trip outside D1',async()=>{
+ const sql=new DatabaseSync(':memory:')
+ const db={prepare(q){const stmt=sql.prepare(q);return {run:()=>stmt.run(),first:()=>stmt.get(),bind:(...args)=>({first:()=>stmt.get(...args),run:()=>({meta:stmt.run(...args)})})}}}
+ const objects=new Map()
+ let writes=0
+ const bucket={head:key=>objects.has(key),put:(key,data)=>{writes++;objects.set(key,{body:data})},get:key=>objects.get(key)}
+ const bytes=Buffer.from([255,216,255,217])
+ const id=Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('hex')
+ const put=(key,site=origin)=>request('photos/'+key,{method:'PUT',headers:{Origin:site,'Content-Type':'image/jpeg','Content-Length':String(bytes.length)},body:bytes})
+ assert.equal((await worker.fetch(put(id),{DB:db,PHOTOS:bucket})).status,403)
+ assert.equal((await api(put(id,'https://example.org'),db,bucket)).status,403)
+ assert.equal((await api(put('a'.repeat(64)),db,bucket)).status,400)
+ for(let i=0;i<2;i++)assert.equal((await api(put(id),db,bucket)).status,200)
+ assert.equal(writes,1)
+ const read=await api(request('photos/'+id),db,bucket)
+ assert.deepEqual(Buffer.from(await read.arrayBuffer()),bytes)
+ assert.match(read.headers.get('cache-control'),/no-store/)
+ sql.prepare("INSERT INTO vault_photos VALUES('quota',4999999996)").run()
+ objects.clear()
+ const other=Buffer.from([255,216,255,218])
+ const hash=Buffer.from(await crypto.subtle.digest('SHA-256',other)).toString('hex')
+ assert.equal((await api(new Request(put(hash),{body:other}),db,bucket)).status,507)
+ sql.close()
+})

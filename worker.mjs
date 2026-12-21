@@ -60,8 +60,9 @@ async function ensureTable(db) {
   ready = db
 }
 
-export async function api(req, db) {
+export async function api(req, db, bucket) {
   const url = new URL(req.url)
+  if(url.pathname.startsWith('/cloud/photos/'))return photo(req,db,bucket,url.pathname.slice('/cloud/photos/'.length))
   if (url.pathname === '/cloud/login') {
     if (req.method !== 'GET') return fail(405, 'Method not allowed')
     return new Response(null, {status:302, headers:{...privateHeaders, Location:'/cards/'}})
@@ -92,6 +93,7 @@ export async function api(req, db) {
   if (!Number.isSafeInteger(revision) || revision < 0 || revision >= Number.MAX_SAFE_INTEGER ||
       !Array.isArray(cards) || cards.some(c => !c || typeof c.player !== 'string' ||
         !c.player.trim() || !Array.isArray(c.tags) || c.tags.some(t=>typeof t !== 'string') ||
+        (c.photoId!==undefined&&(!bucket||typeof c.photoId!=='string'||!photoPattern.test(c.photoId)||c.image!=null)) ||
         !Number.isSafeInteger(c.qty) || c.qty < 1 ||
         (c.image != null && (typeof c.image !== 'string' || !c.image.startsWith('data:image/jpeg;base64,'))))) {
     return fail(400, 'Invalid library or revision')
@@ -114,9 +116,37 @@ export default {
     if (path !== '/cloud' && !path.startsWith('/cloud/')) return env.ASSETS.fetch(req)
     if (!(await authorized(req, env))) return fail(403, 'Owner access required')
     try {
-      return await api(req, env.DB)
+      return await api(req, env.DB, env.PHOTOS)
     } catch {
       return fail(503, 'Library unavailable')
     }
   }
+}
+const photoPattern = /^[0-9a-f]{64}$/
+async function photo(req,db,bucket,id){
+  if(!photoPattern.test(id))return fail(404,'Unknown photo')
+  if(!bucket)return fail(503,'Photo storage unavailable')
+  const key='cards/'+id+'.jpg'
+  if(req.method==='GET'){
+    const obj=await bucket.get(key)
+    if(!obj)return fail(404,'Photo missing')
+    return new Response(obj.body,{headers:{...privateHeaders,'Content-Type':'image/jpeg'}})
+  }
+  if(req.method!=='PUT')return fail(405,'Method not allowed')
+  if(req.headers.get('Origin')!==new URL(req.url).origin)return fail(403,'Same-origin requests only')
+  if(req.headers.get('Content-Type')!=='image/jpeg')return fail(415,'JPEG required')
+  const length=Number(req.headers.get('Content-Length'))
+  if(!Number.isSafeInteger(length)||length<4||length>12000000)return fail(413,'Invalid image size')
+  const bytes=new Uint8Array(await req.arrayBuffer())
+  if(bytes.length!==length||bytes[0]!==255||bytes[1]!==216||bytes[2]!==255)return fail(400,'Invalid JPEG')
+  const digest=await crypto.subtle.digest('SHA-256',bytes)
+  const actual=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')
+  if(actual!==id)return fail(400,'Photo identity mismatch')
+  if(await bucket.head(key))return json({id})
+  // Reserve bytes before writing. Retried uploads share the same reservation.
+  await db.prepare('CREATE TABLE IF NOT EXISTS vault_photos (id TEXT PRIMARY KEY, bytes INTEGER NOT NULL)').run()
+  await db.prepare('INSERT OR IGNORE INTO vault_photos(id,bytes) SELECT ?,? WHERE (SELECT COALESCE(SUM(bytes),0) FROM vault_photos)+? <= 5000000000').bind(id,length,length).run()
+  if(!await db.prepare('SELECT 1 FROM vault_photos WHERE id=?').bind(id).first())return fail(507,'Vault storage cap reached')
+  await bucket.put(key,bytes,{sha256:digest,httpMetadata:{contentType:'image/jpeg'}})
+  return json({id})
 }

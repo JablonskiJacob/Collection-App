@@ -8,7 +8,7 @@ Create a separate Cloudflare Access self-hosted application for collection.sense
 
 Configure the Worker secrets with Wrangler secret put for ACCESS_ISSUER (the https team URL), ACCESS_AUD (the Vault application audience), and OWNER_EMAIL. Keep secrets out of source control. Until configured, the Cloud button stays hidden and library access fails closed.
 
-Verify the owner can sign in, compare the local and remote library and explicitly upload a small test snapshot. Verify a signed-out browser cannot read /cloud/library. The D1 table is created on first authorized library access. Updates require a matching revision. Manual snapshots have a 1,990,000-byte request limit including photos. R2 is not enabled. Back up local data before moving between origins.
+Verify the owner can sign in, compare the local and remote library and explicitly upload a small test snapshot. Verify a signed-out browser cannot read /cloud/library. The D1 table is created on first authorized library access. Updates require a matching revision. New snapshots store card metadata and photo IDs in D1 (1,990,000 bytes maximum). Owner-only JPEG uploads use the private sensed-vault-photos R2 bucket. Vault reserves up to 5 GB of distinct photos, including retained photos and reservations from interrupted writes. This is not a billing cap. Custom covers remain local. Back up local data before moving between origins.
 
 ## Deploy
 

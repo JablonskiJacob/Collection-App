@@ -12,3 +12,7 @@ run_worker_first = ["/cloud/*", "/cloud"]
 binding = "DB"
 database_name = "sensed-vault"
 database_id = "b4e62d4d-e2cf-48ae-837f-2ccac5abf1ad"
+
+[[r2_buckets]]
+bucket_name = "sensed-vault-photos"
+binding = "PHOTOS"
