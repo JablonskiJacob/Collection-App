@@ -1,7 +1,7 @@
 const fs=require('node:fs')
 fs.mkdirSync('dist/cards',{recursive:true})
 for(const file of ['theme.css','showcase.js','showcase.css','cloud.js','cloud.css','lookup.js','maddy.js','jacy.js','browse.js','teams.js','backup.js','profile.js','profile.css','editor.css','guide.js','basketball.js','football.js','hockey.js','baseball.js','covers.js','covers.css'])fs.copyFileSync(file,'dist/cards/'+file)
-for(const file of ['theme.css','covers.js','covers.css'])fs.copyFileSync(file,'dist/'+file)
+for(const file of ['theme.css','covers.js','covers.css','vault-sports.jpg','vault-diecast.jpg','vault-vinyl.jpg'])fs.copyFileSync(file,'dist/'+file)
 const icon='data:image/svg+xml;base64,'+fs.readFileSync('vault.svg').toString('base64')
 fs.writeFileSync('dist/index.html',fs.readFileSync('landing.html','utf8').replace('vault.svg',icon).replace('href="index.html"','href="./cards/"'))
 fs.writeFileSync('dist/cards/index.html',fs.readFileSync('index.html','utf8').replace(/const samples=\[.*?function data\(\)\{.*?\}/s,'function data(){return mine}').replace('vault.svg',icon).replace('href="landing.html"','href="../"'))

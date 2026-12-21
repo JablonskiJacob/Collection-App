@@ -1,58 +1,53 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vault · Collections</title><link rel="icon" type="image/svg+xml" href="vault.svg">
-<link rel="stylesheet" href="theme.css"><style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top left,#20252b,transparent 60%),#101113;color:#fafafa;font:16px system-ui;min-height:100vh}header{padding:25px 6%;border-bottom:1px solid #ffffff15;font:bold italic 29px Arial;letter-spacing:-1.6px}header i{color:var(--accent)}a span{color:var(--accent)}main{max-width:1280px;margin:auto;padding:clamp(45px,10vh,120px) 5%}small,span{font:700 12px monospace;letter-spacing:2px;text-transform:uppercase}small{color:#a7adb5}h1{font-size:clamp(34px,5vw,62px);letter-spacing:-.055em;margin:10px 0 38px}section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}article,a{position:relative;overflow:hidden;isolation:isolate;display:block;padding:32px;border-radius:22px;border:1px solid #ffffff20;background:linear-gradient(135deg,#292c32,#191a1d);color:#afb4bf;text-decoration:none}a{color:white;background:linear-gradient(135deg,#18554f,#11272e)}a:hover,a:focus-visible{border-color:var(--accent)}svg{width:100%;height:185px;display:block;margin:0 auto 32px;filter:drop-shadow(0 10px 10px #0004)}h2{font-size:clamp(22px,2.5vw,34px);letter-spacing:-.05em;margin:0 0 8px}a:hover svg{transform:translateY(-5px)}a svg{transition:transform .2s}p{color:#9da4ad;margin-top:28px}@media(max-width:800px){section{grid-template-columns:1fr}svg{height:124px;margin-bottom:15px}article,a{padding:22px}h1{margin-bottom:22px}}
-
-.collection-art{height:185px;display:flex;isolation:isolate;justify-content:center;align-items:center;margin-bottom:32px}
-.collection-art img{position:absolute;width:39%;height:165px;object-fit:contain;filter:drop-shadow(0 8px 12px #060d1788);transition:transform .2s}
-.collection-art img:first-child{z-index:2;transform:rotate(-4deg)}
-.collection-art img:nth-child(2){transform:translateX(42%) rotate(13deg)}
-.collection-art img:nth-child(3){transform:translateX(-42%) rotate(-17deg)}
-.collection-art img:only-child{width:63%;height:190px}
-a:hover .collection-art img:first-child{transform:rotate(0) translateY(-5px)}
-@media(max-width:800px){.collection-art{height:145px;margin-bottom:18px}.collection-art img,.collection-art img:only-child{height:136px}}
-</style><link rel=stylesheet href="covers.css"><script src="covers.js"></script></head>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vault · Collections</title>
+<link rel="icon" type="image/svg+xml" href="vault.svg">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="covers.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top left,#19272b,transparent 60%),#101113;color:#fafafa;font:16px system-ui;min-height:100vh}
+header{padding:25px 6%;border-bottom:1px solid #ffffff15;font:bold italic 29px Arial;letter-spacing:-1.6px}
+header i,a span{color:var(--accent)}
+main{max-width:1360px;margin:auto;padding:clamp(45px,10vh,120px) 5%}
+small,span{font:700 12px monospace;letter-spacing:2px;text-transform:uppercase;color:#a7adb5}
+h1{font-size:clamp(34px,5vw,62px);letter-spacing:-.055em;margin:10px 0 38px}
+section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.6vw,22px)}
+article,a{position:relative;overflow:hidden;isolation:isolate;display:block;border-radius:20px;border:1px solid #ffffff20;background:#191c20;color:white;text-decoration:none}
+a{background:linear-gradient(120deg,#172b2e,#121c21);border-color:var(--accent-border);transition:border-color .2s}
+a:hover,a:focus-visible{border-color:var(--accent)}
+.photo{aspect-ratio:3/2;overflow:hidden;background:#051619}
+.photo img,[data-cover] .photo .cover-image{display:block;position:static;width:100%;height:100%;object-fit:cover;mask-image:none;transition:transform .3s}
+@media(prefers-reduced-motion:no-preference){a:hover .photo img{transform:scale(1.025)}}
+.caption{padding:clamp(16px,2vw,25px)}
+h2{font-size:clamp(22px,2.35vw,32px);letter-spacing:-.05em;margin:0 0 8px}
+p{color:#9da4ad;margin-top:28px}
+[data-cover] .cover-image~.photo img{visibility:hidden}
+[data-cover] .cover-image~.photo{background:none}
+@media(max-width:760px){section{grid-template-columns:1fr;gap:20px}main{max-width:560px;padding-top:36px}h1{margin-bottom:22px}.caption{padding:18px 20px}h2{font-size:26px}}
+</style>
+<script src="covers.js"></script></head>
 <body><header><i>///</i> Vault</header>
 <main><small>Sensed / Collections</small><h1>Choose a collection</h1>
-<section><div data-cover="Sports Cards"><a href="index.html">
-<svg viewBox="0 0 320 190" aria-hidden="true">
-<g stroke-width="3"><rect x="55" y="31" width="106" height="143" rx="7" fill="#233856" stroke="#6991bc" transform="rotate(-19 108 102)"/>
-<rect x="155" y="23" width="106" height="143" rx="7" fill="#29324a" stroke="#c1b7ff" transform="rotate(19 208 94)"/>
-<g transform="rotate(-6 160 95)"><rect x="100" y="12" width="120" height="163" rx="7" fill="var(--accent)" stroke="#b9fff6"/><path fill="#162f34" d="M107 20H213V134L107 155Z"/>
-<g fill="none" stroke="var(--accent)"><circle cx="160" cy="83" r="40"/><path d="M120 83H200M160 43V123M131 55Q166 83 131 111M189 55Q154 83 189 111"/></g>
-<path stroke="#142d32" d="M150 156H208M150 163H190"/></g></g></svg>
-<h2>Sports Cards</h2><span>Open collection ↗</span></a></div>
+<section>
+<div data-cover="Sports Cards"><a href="index.html">
+  <div class="photo"><img src="vault-sports.jpg" width="1050" height="700" alt="Maddy Siegrist and other sports cards on acrylic stands"></div>
+  <div class="caption"><h2>Sports Cards</h2><span>Open collection ↗</span></div>
+</a></div>
 <div data-cover="NASCAR Diecast"><article>
-<svg viewBox="0 0 320 190" aria-hidden="true"><g stroke="#8b919e" stroke-width="3" fill="#30343c"><path d="M20 122L27 98L86 88L132 52H203L250 86L294 95L301 130L23 134Z"/><path fill="#15181d" d="M105 88L138 60H162V87ZM171 60H200L232 86H171Z"/><path d="M260 88V73H303M113 120H186"/><circle cx="78" cy="128" r="25"/><circle cx="244" cy="128" r="25"/><circle cx="78" cy="128" r="10"/><circle cx="244" cy="128" r="10"/></g></svg>
-<h2>NASCAR Diecast</h2><span>Coming soon</span></article></div><div data-cover="Vinyl"><article>
-<svg viewBox="0 0 320 190" aria-hidden="true">
-<defs><linearGradient id="wax" x2="1" y2="1"><stop stop-color="#0d0f12"/><stop offset=".38" stop-color="#454954"/><stop offset=".58" stop-color="#15161a"/><stop offset="1" stop-color="#3c414a"/></linearGradient></defs>
-<rect x="42" y="22" width="150" height="150" rx="3" fill="#3e4450" stroke="#838997" stroke-width="2" transform="rotate(-7 117 97)"/>
-<g transform="rotate(-7 117 97)" stroke="#7e8590" fill="none"><path d="M52 44h84M52 50h60M52 56h70"/><path d="M52 100L94 76L144 105L97 151Z" stroke-width="6"/></g>
-<circle cx="190" cy="95" r="88" fill="url(#wax)" stroke="#969da8" stroke-width="2"/>
-<g stroke="#9aa0ab" opacity=".32" fill="none"><circle cx="190" cy="95" r="35"/><circle cx="190" cy="95" r="38.2"/><circle cx="190" cy="95" r="41.4"/><circle cx="190" cy="95" r="44.6"/><circle cx="190" cy="95" r="47.8"/><circle cx="190" cy="95" r="51"/><circle cx="190" cy="95" r="54.2"/><circle cx="190" cy="95" r="57.400000000000006"/><circle cx="190" cy="95" r="60.6"/><circle cx="190" cy="95" r="63.8"/><circle cx="190" cy="95" r="67"/><circle cx="190" cy="95" r="70.2"/><circle cx="190" cy="95" r="73.4"/><circle cx="190" cy="95" r="76.6"/><circle cx="190" cy="95" r="79.80000000000001"/><circle cx="190" cy="95" r="83"/></g>
-<circle cx="190" cy="95" r="29" fill="#aa9aaa"/><circle cx="190" cy="95" r="5" fill="#1b1e23"/><path d="M178 84h24M182 80h16M180 107h20" stroke="#413743"/>
-</svg><h2>Vinyl</h2><span>Coming soon</span></article></div></section>
-<p>More collections to come.</p></main><script>
-async function collectionPreview(){
-  const response=await fetch('/showcase/cover',{cache:'no-store'})
-  if(!response.ok)return
-  const {count,photos}=await response.json()
-  const item=document.querySelector('[data-cover="Sports Cards"] a')
-  if(count)item.querySelector('span').textContent=count.toLocaleString()+' public '+(count===1?'card':'cards')+' ↗'
-  if(!photos.length)return
-  const art=document.createElement('div')
-  art.className='collection-art'
-  const images=await Promise.all(photos.map(async url=>{
-    const image=new Image()
-    image.alt=''
-    image.src=url
-    try{await image.decode();return image}catch{return null}
-  }))
-  art.append(...images.filter(Boolean))
-  if(art.children.length)item.querySelector('svg').replaceWith(art)
-}
+  <div class="photo"><img src="vault-diecast.jpg" width="1050" height="700" alt="Three NASCAR diecasts in yellow, purple and blue"></div>
+  <div class="caption"><h2>NASCAR Diecast</h2><span>Coming soon</span></div>
+</article></div>
+<div data-cover="Vinyl"><article>
+  <div class="photo"><img src="vault-vinyl.jpg" width="1050" height="700" alt="The Secret of Us on yellow vinyl alongside two other albums"></div>
+  <div class="caption"><h2>Vinyl</h2><span>Coming soon</span></div>
+</article></div>
+</section>
+<p>More collections to come.</p></main>
+<script>
 if(location.protocol==='file:')covers()
-else collectionPreview().catch(()=>{})
+else fetch('/showcase/cover',{cache:'no-store'}).then(r=>r.json()).then(({count})=>{
+  if(count)document.querySelector('a span').textContent=count.toLocaleString()+' public '+(count===1?'card':'cards')+' ↗'
+}).catch(()=>{})
 </script></body></html>

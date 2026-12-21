@@ -10,7 +10,7 @@
 4. Choose Base or Insert. Parallel, RC, autograph, memorabilia and numbered flags are independent. Verify the actual finish and printed number. The product guide combines references from different releases. The PC checklists are curated subsets.
 5. Add the front and back photos if available. Check **Hide from public view** for anything private. Public entries show both photos. Check for visible prices, addresses or other personal information in photos before publishing. The price fields are owner-only.
 6. Save and look for **Saved to cloud ✓**. For batch entry, **Save + next in series** carries over product details. **Keep player** also keeps the player, team and school.
-7. Use **Feature** on a public card to highlight it. Featured front photos can appear on the homepage. The public showcase supports individual share links and filtering by player, sport, PC, team and type.
+7. Use **Feature** on a public card to highlight it. The homepage uses dedicated still-life covers for each collection. The public showcase supports individual share links and filtering by player, sport, PC, team and type.
 
 ## Data and privacy
 
