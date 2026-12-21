@@ -2,8 +2,8 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101113;color:#f6f6f6;font:15px system-ui;--lime:#ccfa78;--line:#303236}button,input,select{background:#202226;border:1px solid var(--line);color:inherit;padding:11px 15px;font:inherit;border-radius:9px;cursor:pointer}input,select{min-width:0;width:100%;cursor:auto}button:hover,button.active{color:var(--lime);border-color:#859966}button.primary{background:var(--lime);color:#131b09;font-weight:700}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid var(--line);padding:19px 5%}header b{font:bold italic 28px Arial;letter-spacing:-1.7px;margin-right:3%}header b i{color:var(--lime)}nav button,.plain{background:none;border-color:transparent}.end{margin-left:auto}main{width:90%;max-width:1360px;margin:36px auto 80px}small,label,p,nav{color:#acafb8}small{font-size:13px}h1{font-size:clamp(30px,4vw,46px);letter-spacing:-.05em;margin:6px 0}h2{letter-spacing:-.04em;font-size:22px;margin:28px 0 16px}.tag{color:var(--lime);font:bold 11px monospace;letter-spacing:2px;text-transform:uppercase}.pcs,.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}.hero{isolation:isolate;position:relative;overflow:hidden;text-align:left;padding:30px;border:0;height:218px;background:linear-gradient(110deg,#192c48,var(--tone))}.hero:before,.face:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(122deg,transparent 0 20px,#ffffff12 21px 22px);z-index:-1}.hero strong{display:block;font-size:clamp(27px,3vw,42px);line-height:1;letter-spacing:-.05em;margin:15px 0}.hero svg{position:absolute;height:113%;right:1%;top:10%;transform:rotate(10deg);z-index:-1;filter:drop-shadow(0 8px 12px #0006)}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:24px 18px;margin-top:20px}.tile{padding:0;text-align:left;border:0;background:none;min-width:0}.tile b,.tile small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}.face,img{display:block;width:100%;aspect-ratio:5/7;object-fit:contain;border-radius:6px;background:#222;margin-bottom:10px}.face{position:relative;isolation:isolate;background:radial-gradient(circle at 65% 35%,var(--tone),#10131b 90%);border:5px double #ffffff8a;display:flex;align-items:center;justify-content:space-evenly;flex-direction:column;font:bold 12px monospace;text-transform:uppercase;text-align:center;overflow:hidden;color:white}.face svg{width:72%}.face strong{font:italic 900 clamp(16px,2vw,27px) Arial;letter-spacing:-1px}.binder{grid-template-columns:repeat(3,1fr);max-width:650px;margin:20px auto;background:#1c1e21;padding:18px;border-radius:10px;gap:12px}.slot,.panel{border:1px solid var(--line);border-radius:10px;padding:18px;background:#18191c}.slot{aspect-ratio:5/7;background:#101113}.panel{text-align:left}.panel b{display:block;margin-bottom:6px}.tools input{flex:2;min-width:170px}.tools select{width:auto;max-width:100%}dialog{background:#191b1f;color:inherit;border:1px solid #444;border-radius:16px;width:min(580px,95%);padding:22px}dialog::backdrop{background:#000b}dialog h2{margin:0}label{font-size:13px}label input,label select{margin-top:5px;color:white}.fields{margin:18px 0}.preview{max-width:220px;margin:15px auto}#notice{color:#ffc28d}.empty{padding:42px 0;text-align:center}button:disabled{opacity:.4} @media(max-width:760px){nav{order:4;width:100%;justify-content:space-between;gap:0}button{padding:9px;font-size:14px}.pcs{grid-template-columns:1fr}.hero{height:170px;padding:16px}.grid:not(.binder){grid-template-columns:repeat(2,1fr)}.binder{grid-template-columns:repeat(3,minmax(0,1fr));padding:6px;gap:5px}.binder small,.binder .tile b{font-size:10px}.face{font-size:9px}.binder .face strong{font-size:11px}.fields{gap:9px}header{gap:4px}main{margin-top:18px}.hero svg{right:-10px;max-width:49%}}
 dialog{width:min(700px,96%)}#entry .fields{gap:10px;margin:12px 0}#entry input,#entry select{padding:8px}#entry button{font-size:13px}#picks{max-height:118px;overflow:auto;margin:8px 0;color:#adb4c0;font-size:13px}#picks div{margin:5px 0}#picks button,#reuse{margin:2px;padding:6px 10px;border-radius:16px}#reference{font-size:12px}a{color:var(--lime)}#entry section{background:#121418;border:1px solid var(--line);padding:12px;border-radius:12px;margin-top:12px}#entry footer{position:sticky;bottom:-22px;background:#191b1f;padding:12px 0}#entry .tag{display:inline-block;margin-right:8px}#error{color:#ffc28d}#entry input:focus{outline:1px solid var(--lime)}
-</style><link rel=stylesheet href="cloud.css"><link rel=stylesheet href="profile.css"><link rel=stylesheet href="editor.css"><link rel=stylesheet href="covers.css"><script src="covers.js"></script>
-<header><b><a href="landing.html" style="text-decoration:none;color:white" title="All collections"><i>///</i> Vault</a></b><nav id="nav"></nav><button class=end id="cloudBtn" onclick="openCloud()" hidden>Cloud</button><button id="mode"></button><button class=primary id="add">＋ Add card</button></header>
+</style><link rel=stylesheet href="showcase.css"><link rel=stylesheet href="cloud.css"><link rel=stylesheet href="profile.css"><link rel=stylesheet href="editor.css"><link rel=stylesheet href="covers.css"><script src="covers.js"></script>
+<header><b><a href="landing.html" style="text-decoration:none;color:white" title="All collections"><i>///</i> Vault</a></b><nav id="nav" hidden></nav><small id="sync" class=end role=status hidden></small><button id="mode" hidden></button><button class=primary id="add" hidden>＋ Add card</button></header>
 <main><div id="notice" role=status></div><div id="app"></div></main><dialog id="box"></dialog>
 <script>
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),norm=x=>String(x||'').trim().toLowerCase()
@@ -18,20 +18,20 @@ function matches(c,g){if(pcs.some(p=>norm(p)===norm(g)))return norm(c.player)===
 return [c.player,c.school,c.team].some(v=>(Object.hasOwn(alias,norm(v))?alias[norm(v)]:norm(v))===norm(g))}
 function shirt(name,num,color){return `<svg viewBox="0 0 180 210" aria-hidden="true"><defs><pattern id="mesh" width="4" height="4" patternUnits="userSpaceOnUse"><circle r=".9" fill="#0003"/></pattern></defs><path fill="#efeff3" stroke="${color}" stroke-width="6" d="M51 6L29 14Q31 69 9 76L11 204H169L171 76Q149 69 151 14L129 6Q90 58 51 6Z"/><path fill="url(#mesh)" d="M15 80L40 26L90 48L140 26L165 80V200H15Z"/><g fill="${color}" text-anchor="middle" font-family="Arial" font-weight="900"><text x="90" y="81" font-size="18">${esc(name.slice(0,11).toUpperCase())}</text><text x="90" y="165" font-size="90">${esc(num)}</text></g></svg>`}
 function art(c){let color=colors[Math.max(0,[...pcs,...teams].findIndex(g=>matches(c,g)))%colors.length],last=c.player.split(' ').at(-1)
-return c.image?`<img alt="Card front" src="${esc(c.image)}">`:`<div class=face style="--tone:${color}">${esc(c.year)} · ${esc(c.sport)}${shirt(last,c.jersey||'★',color)}<strong>${esc(last)}</strong>${esc(c.tags[0]||'Collection')}</div>`}
-function tile(c){return `<button class=tile onclick="viewCard(${data().indexOf(c)})">${art(c)}<b>${esc(c.player)}${c.qty>1?' ×'+c.qty:''}</b><small>${esc([c.year,c.product,c.insert,c.parallel,c.number?'#'+c.number:''].join(' '))}</small><small>${[c.tags.includes('Insert')?'Insert':'Base',...c.tags.filter(t=>!['Insert','Base'].includes(t)).map(t=>t==='Rookie'?'RC':t==='Autograph'?'Auto':t)].map(esc).join(' · ')}</small></button>`}
+return c.image?`<img loading="lazy" alt="Card front" src="${esc(c.image)}">`:`<div class=face style="--tone:${color}">${esc(c.year)} · ${esc(c.sport)}${shirt(last,c.jersey||'★',color)}<strong>${esc(last)}</strong>${esc(c.tags[0]||'Collection')}</div>`}
+function tile(c){return `<button class=tile onclick="viewCard(${data().indexOf(c)})">${art(c)}<b>${c.hidden?'🔒 ':c.featured?'★ ':''}${esc(c.player)}${c.qty>1?' ×'+c.qty:''}</b><small>${esc([c.year,c.product,c.insert,c.parallel,c.number?'#'+c.number:''].join(' '))}</small><small>${[c.tags.includes('Insert')?'Insert':'Base',...c.tags.filter(t=>!['Insert','Base'].includes(t)).map(t=>t==='Rookie'?'RC':t==='Autograph'?'Auto':t)].map(esc).join(' · ')}</small></button>`}
 function go(p,g='',b=false){traits.clear();filters={};page=p;group=g;binder=b;offset=0;render()}
 function opts(a){return a.map(x=>`<option>${esc(x)}</option>`).join('')}
 function render(){
-pcs.splice(2);if(!demo&&localStorage.rosterPlayers)pcs.push(...JSON.parse(localStorage.rosterPlayers))
-$('mode').textContent=demo?'Demo ▾':'My cards ▾'
+if(!hosted){pcs.splice(2);if(!demo&&localStorage.rosterPlayers)pcs.push(...JSON.parse(localStorage.rosterPlayers))}
+if(!hosted)$('mode').textContent=demo?'Demo ▾':'My cards ▾'
 $('nav').innerHTML=['Home','All cards','My PCs','My teams','General'].map(p=>`<button class="${page===p?'active':''}" onclick="go('${p}')">${p}</button>`).join('')
 let a=data(),home=page==='Home',pc=page==='My PCs',team=page==='My teams'
-$('app').innerHTML=`<div class=tag>${demo?'Demo · fictional cards':'My collection · saved in this browser'}</div><div class=row><h1>${esc(group||(home?'Collection overview':page))}</h1>${home&&!demo?'<button class=end onclick="openBackup()">Backup &amp; export</button>':''}${pcs.indexOf(group)>=2?'<button class=plain onclick="removePC()">Remove PC</button>':''}${group?`<button class=end onclick="go('${page}')">← ${page}</button>`:''}</div>
-${home?`<p>${count(a)} cards &nbsp; · &nbsp; ${a.length} unique &nbsp; · &nbsp; ${count(a.filter(c=>c.tags.includes('Rookie')))} rookies &nbsp; · &nbsp; ${count(a.filter(c=>c.tags.includes('Autograph')))} autographs</p>`:''}
+$('app').innerHTML=`<div class=tag>${demo?'Demo · fictional cards':hosted?'Owner dashboard':'My collection · saved in this browser'}</div><div class=row><h1>${esc(group||(home?'Collection overview':page))}</h1>${home&&!demo?'<button class=end onclick="openBackup()">Backup &amp; export</button>':''}${pcs.indexOf(group)>=2?'<button class=plain onclick="removePC()">Remove PC</button>':''}${group?`<button class=end onclick="go('${page}')">← ${page}</button>`:''}</div>
+${home?dashboardStats(a):''}
 ${(home||pc)&&!group?renderPCs(a):''}
 ${team&&!group?`<div class=grid>${teams.map((g,i)=>`<div data-cover="${g}"><button class=panel style="border-top:3px solid ${colors[i+2]}" onclick="go('My teams',teams[${i}])"><b>${g}</b>${count(a.filter(c=>matches(c,g)))} cards</button></div>`).join('')}</div>`:''}
-${home?`<div class=row><h2>Recently added</h2><button class="plain end" onclick="go('All cards')">View all →</button></div><div class=grid>${a.slice(0,6).map(tile).join('')}</div>${a.length?'':'<p>Add your first card to get started.</p>'}`:''}
+${home&&a.length?`<div class=row><h2>Recently added</h2><button class="plain end" onclick="go('All cards')">View all →</button></div><div class=grid>${a.slice(0,6).map(tile).join('')}</div>${a.length?'':'<p>Add your first card to get started.</p>'}`:''}
 ${group?checklistStrip():''}
 ${page==='General'?'<p>Cards outside your PCs and teams. Use the filters to find rookies and special cards.</p>':''}
 ${!home&&(!(pc||team)||group)?browseTools():''}`
@@ -42,11 +42,14 @@ function list(){let a=orderCards(data().filter(filterCard))
 let n=binder?9:60;offset=Math.min(offset,Math.max(0,Math.floor((a.length-1)/n)*n));let b=a.slice(offset,offset+n)
 $('results').innerHTML=`<div class=row><p>${count(a)} cards · ${a.length} unique</p>${a.length>n?`<button class=end ${offset?'':'disabled'} onclick="offset-=${n};list()">←</button> ${offset/n+1} / ${Math.ceil(a.length/n)} <button ${offset+n>=a.length?'disabled':''} onclick="offset+=${n};list()">→</button>`:''}</div>${a.length?`<div class="grid ${binder?'binder':''}">${b.map(tile).join('')}${binder?'<div class=slot></div>'.repeat(9-b.length):''}</div>`:'<p class=empty>No matching cards. Try resetting the filters or adding a card.</p>'}`}
 </script>
-<script src="basketball.js"></script><script src="football.js"></script><script src="baseball.js"></script><script src="hockey.js"></script><script src="cloud.js"></script><script src="lookup.js"></script><script src="maddy.js"></script><script src="jacy.js"></script><script src="teams.js"></script><script src="guide.js"></script><script src="profile.js"></script><script src="backup.js"></script><script src="browse.js"></script>
+<script src="basketball.js"></script><script src="football.js"></script><script src="baseball.js"></script><script src="hockey.js"></script><script src="showcase.js"></script><script src="cloud.js"></script><script src="lookup.js"></script><script src="maddy.js"></script><script src="jacy.js"></script><script src="teams.js"></script><script src="guide.js"></script><script src="profile.js"></script><script src="backup.js"></script><script src="browse.js"></script>
 <script>
-const box=$('box'),request=indexedDB.open('roster-local',1)
-request.onupgradeneeded=()=>request.result.createObjectStore('cards')
+const box=$('box')
 let revision=0,saving=false
+if(!hosted){
+const request=indexedDB.open('roster-local',1)
+for(const id of ['nav','mode','add'])$(id).hidden=false
+request.onupgradeneeded=()=>request.result.createObjectStore('cards')
 request.onsuccess=()=>{
  db=request.result
  const tx=db.transaction('cards'),store=tx.objectStore('cards')
@@ -61,11 +64,20 @@ request.onsuccess=()=>{
 }
 function storageError(){db=null;$('notice').textContent='Storage unavailable. Open this page in a regular browser window with site data enabled.'}
 request.onerror=storageError
-if(location.protocol==='https:')fetch('/vault-status').then(r=>r.json()).then(s=>{$('cloudBtn').hidden=!s.ready}).catch(()=>{})
+
 function switchMode(toDemo){demo=toDemo;localStorage.rosterMode=demo?'demo':'mine';box.close();go('Home')}
 $('mode').onclick=()=>{box.innerHTML='<h2>Choose collection</h2><p>Demo cards are fictional. Your cards stay in this browser on this device. Clearing site data will erase them.</p><div class=row><button onclick="switchMode(true)">Demo</button><button class=primary onclick="switchMode(false)">My cards</button><button onclick="box.close()">Cancel</button></div>';box.showModal()}
+}else{
+ demo=false
+ $('app').innerHTML='<p>Opening Vault…</p>'
+ bootVault()
+ window.addEventListener('focus',refreshVault)
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+ setInterval(refreshVault,90000)
+}
 $('add').onclick=()=>{if(demo){demo=false;localStorage.rosterMode='mine';render()}edit(-1)}
 function save(next,again){
+if(hosted)return cloudSave(next,again)
 if(!db){$('error').textContent='Storage unavailable. Please try again.';return}
 if(saving)return
 saving=true
@@ -94,36 +106,64 @@ let f=$('entry'),el=f.elements
 el.sport.value=c.sport||'Basketball'
 guide(f,c,i<0)
 if(again){$('keepPlayer').checked=again.keep;$('entry').querySelector('h2').textContent='Next card'}
-el.photo.onchange=()=>{
- const img=document.createElement('img')
- const file=el.photo.files[0]
- $('filename').textContent=file?.name||'＋ Choose photo'
- if(file){img.src=URL.createObjectURL(file);img.onload=()=>URL.revokeObjectURL(img.src)}
- else if(c.image)img.src=c.image
- f.querySelector('.thumb').replaceChildren(...(file||c.image?[img]:[]))
+const photos=[['photo','image','filename','.thumb'],['backPhoto','imageBack','backfilename','.backthumb']]
+for(const [field,key,label,selector] of photos){
+ const input=el[field]
+ if(!input)continue
+ const clear=document.createElement('button')
+ clear.className='clear-photo'
+ clear.type='button'
+ clear.hidden=!c[key]
+ clear.textContent='Remove photo'
+ input.closest('label').append(clear)
+ clear.onclick=event=>{
+   event.preventDefault()
+   input.value=''
+   if(input.dataset.remove){
+     delete input.dataset.remove
+     input.onchange()
+   }else{
+     input.dataset.remove='true'
+     f.querySelector(selector).replaceChildren()
+     $(label).textContent='＋ Choose photo'
+     clear.textContent='Undo removal'
+   }
+ }
+ input.onchange=()=>{
+   delete input.dataset.remove
+   clear.hidden=!input.files.length&&!c[key]
+   clear.textContent='Remove photo'
+   const img=document.createElement('img'),file=input.files[0]
+   $(label).textContent=file?.name||'＋ Choose photo'
+   if(file){img.src=URL.createObjectURL(file);img.onload=()=>URL.revokeObjectURL(img.src)}
+   else if(c[key])img.src=c[key]
+   f.querySelector(selector).replaceChildren(...(file||c[key]?[img]:[]))
+ }
 }
 if(i>=0)$('remove').onclick=()=>{if(confirm('Delete this card and all its copies?'))save(mine.filter(x=>x!==c))}
 f.onsubmit=async e=>{
 e.preventDefault()
 let form=new FormData(f),x=Object.fromEntries(form)
-delete x.photo
-for(let k in x)x[k]=x[k].trim()
-classify(x,form);x.qty=Number(x.qty);x.image=c.image
-let nextCard=e.submitter?.value==='again'?{...x,keep:$('keepPlayer').checked}:null;let dup=mine.find(y=>y!==c&&sameCard(x,y))
-if(dup&&confirm('Possible match: '+dup.player+' ×'+dup.qty+'. Combine quantities and keep the existing listing and photo? Cancel to save separately.')){
+delete x.photo;delete x.backPhoto
+for(const k in x)x[k]=x[k].trim()
+classify(x,form);x.qty=Number(x.qty);if(c.id)x.id=c.id
+if(f.dataset.processing)return
+f.dataset.processing='true'
+try{
+ for(const [field,key] of photos){
+   const file=form.get(field)
+   if(file?.size)x[key]=await resizePhoto(file)
+   else if(c[key]&&!el[field]?.dataset.remove)x[key]=c[key]
+ }
+}catch{if(f.isConnected)$('error').textContent='Please choose readable images.';return}
+finally{delete f.dataset.processing}
+if(!box.open||!f.isConnected)return
+const nextCard=e.submitter?.value==='again'?{...x,keep:$('keepPlayer').checked}:null
+const dup=mine.find(y=>y!==c&&sameCard(x,y))
+if(dup&&confirm('Possible match: '+dup.player+' ×'+dup.qty+'. Combine quantities and keep the existing listing and photos? Cancel to save separately.')){
 save(mine.filter(y=>y!==c).map(y=>y===dup?{...y,qty:y.qty+x.qty}:y),nextCard);return}
-let file=form.get('photo')
-if(file.size){
- if(f.dataset.processing)return
- f.dataset.processing='true'
- const issue=$('error')
- try{x.image=await resizePhoto(file)}
- catch{delete f.dataset.processing;issue.textContent='Please choose a readable image.';return}
- if(!box.open||!f.isConnected)return
- delete f.dataset.processing
-}
 save(i<0?[x,...mine]:mine.map(y=>y===c?x:y),nextCard)}
 box.showModal()
 }
-render()
+if(!hosted)render()
 </script></html>

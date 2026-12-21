@@ -7,7 +7,7 @@ routes = [{ pattern = "collection.sensed.fyi", custom_domain = true }]
 [assets]
 directory = "./dist"
 binding = "ASSETS"
-run_worker_first = ["/cloud/*", "/cloud"]
+run_worker_first = ["/cloud/*", "/cloud", "/showcase/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "sensed-vault"

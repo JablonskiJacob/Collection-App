@@ -36,6 +36,9 @@
   box-shadow:0 14px 22px #0005;
 }
 .profile-info {align-self:center;overflow-wrap:anywhere}
+.profile-sharing{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
+.profile-sharing button{font-size:14px;padding:8px 13px}
+.profile-sharing small{width:100%;line-height:1.45}
 .profile-info h2 {font-size:clamp(24px,4vw,34px);margin:6px 0;line-height:1.12}
 .profile-info p {margin:0;color:#c3c9d1}
 .profile-badges {display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
@@ -52,3 +55,5 @@
   .profile-art > *{width:min(100%,28dvh);max-height:none}
   .card-profile .profile-actions button{flex:1}
 }
+.profile-art:has(#flip-card){align-content:center;gap:16px}
+.profile-art #flip-card{justify-self:center;width:auto;box-shadow:none;border-radius:20px;padding:8px 16px;font-size:14px}

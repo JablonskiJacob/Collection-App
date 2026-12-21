@@ -57,7 +57,7 @@ for (const name of ['basketball','football','baseball','hockey','guide']) {
 }
 test('Each catalog entry has a checklist and usable suggestion lists',()=>{
   const rows=vm.runInContext('Object.values(catalog).flat()',guideContext)
-  assert.ok(rows.length>=88)
+  assert.ok(rows.length>=140)
   for(const r of rows){
     assert.ok(r.maker && r.product && r.leagues.length)
     assert.ok(Array.isArray(r.inserts)&&Array.isArray(r.parallels))
@@ -107,9 +107,9 @@ test('PC shortcuts are distinct, sourced and round-trip through backups',()=>{
   vm.runInContext('const sports=["Basketball"],types=["Insert","Autograph","Memorabilia","Rookie","Parallel","Numbered"]',guideContext)
   const records=vm.runInContext('[...maddyCards,...jacyCards]',guideContext)
   const api=vm.runInContext('rosterBackup',guideContext)
-  assert.equal(records.length,30)
-  assert.equal(new Set(records.map(c=>[c.player,c.year,c.product,c.number,c.insert].join('|'))).size,30)
-  const cards=records.map(({source,...card})=>{
+  assert.ok(records.length>=45)
+  assert.equal(new Set(records.map(c=>[c.player,c.year,c.product,c.number,c.insert].join('|'))).size,records.length)
+  const cards=records.map(({source,numberUnverified,...card})=>{
     assert.equal(new URL(source).protocol,'https:')
     return {...card,qty:1}
   })
@@ -118,27 +118,4 @@ test('PC shortcuts are distinct, sourced and round-trip through backups',()=>{
   assert.equal(api.additions(cards.slice(1),restored).length,1)
   assert.throws(()=>api.parse(api.backup([{...cards[0],qty:-1}])))
   assert.throws(()=>api.parse(api.backup([{...cards[0],image:'https://example.invalid/image.jpg'}])))
-})
-
-test('Cloud dialog handles Access redirects, offline sessions and signed-in owners',async()=>{
-  const code=fs.readFileSync(require.resolve('./cloud.js'),'utf8')
-  for(const [response,expected] of [
-    [{type:'opaqueredirect',status:0},'Owner sign-in'],
-    [{status:302},'Owner sign-in'],
-    [{status:403},'Owner sign-in'],
-    [null,'Check connection'],
-    [{ok:true,status:200,json:async()=>({owner:true})},'Compare copies']
-  ]){
-    const buttons=[],panel={isConnected:true},fields={error:{},cloudClose:{},cloudStatus:{},cloudActions:{replaceChildren(){buttons.length=0},append(b){buttons.push(b)}}}
-    let mode,destination
-    vm.runInNewContext(code+';openCloud()',{
-      box:{querySelector:()=>panel,showModal(){this.open=true}},$:id=>fields[id],
-      document:{createElement:()=>({})},demo:false,location:{protocol:'https:',assign:url=>destination=url},
-      fetch:async(url,opts)=>{mode=opts.redirect;if(!response)throw new TypeError();return response}
-    })
-    await new Promise(resolve=>setImmediate(resolve))
-    assert.equal(mode,'manual')
-    assert.equal(buttons[0].textContent,expected)
-    if(expected==='Owner sign-in'){buttons[0].onclick();assert.equal(destination,'/cloud/login')}
-  }
 })

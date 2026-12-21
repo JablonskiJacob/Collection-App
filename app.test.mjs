@@ -1,0 +1,280 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { JSDOM, VirtualConsole } from 'jsdom'
+import {readFileSync} from 'node:fs'
+import {DatabaseSync} from 'node:sqlite'
+import {api} from './worker.mjs'
+import {publicApi} from './public.mjs'
+const origin='https://collection.sensed.fyi'
+const html=readFileSync('dist/cards/index.html','utf8').replace(/<script src="([a-z]+\.js)"><\/script>/g,(_,file)=>'<script>'+readFileSync('dist/cards/'+file,'utf8')+'</script>')
+function database(t){
+ const sql=new DatabaseSync(':memory:')
+ t.after(()=>sql.close())
+ const db={prepare(q){const stmt=sql.prepare(q);const prepared=(...args)=>({first:()=>stmt.get(...args),run:()=>({meta:stmt.run(...args)})});return {...prepared(),bind:prepared}}}
+ const objects=new Map()
+ const bucket={get:key=>objects.get(key),head:key=>objects.has(key),put:(key,body)=>objects.set(key,{body})}
+ return {DB:db,PHOTOS:bucket,objects}
+}
+async function load(t,env,access=true,query=''){
+ const errors=[],requests=[]
+ const virtualConsole=new VirtualConsole().on('jsdomError',e=>errors.push(e))
+ const dom=new JSDOM(html,{url:origin+'/cards/'+query,runScripts:'dangerously',virtualConsole,beforeParse(w){
+  Object.defineProperty(w,'crypto',{value:globalThis.crypto});w.confirm=()=>true
+  w.indexedDB={open(){return {}}}
+  w.fetch=async(path,options={})=>{
+    if(path.startsWith('data:'))return fetch(path)
+    requests.push(path)
+    const req=new Request(origin+path,{...options,headers:{Origin:origin,...options.headers,...(options.body?.size?{'Content-Length':options.body.size}:{})}})
+    if(path.startsWith('/showcase/'))return publicApi(req,env)
+    if(!access)return {type:'opaqueredirect',status:0}
+    return api(req,env.DB,env.PHOTOS)
+  }
+  w.HTMLDialogElement.prototype.showModal=function(){this.open=true}
+  w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))}
+ }})
+ const w=dom.window,d=w.document
+ const $=s=>d.querySelector(s)
+ t.after(()=>{w.close();assert.deepEqual(errors,[])})
+ async function wait(fn){
+   for(let i=0;i<100;i++){
+     if(errors.length)throw errors[0]
+     if(fn())return
+     await new Promise(resolve=>setTimeout(resolve,5))
+   }
+   throw Error('Timeout '+d.body.textContent.replace(/\s+/g,' ').slice(0,350))
+ }
+ await wait(()=>!$('#mode').hidden)
+ return {w,d,$,requests,wait}
+}
+test('Signed-out visitor sees only a read-only showcase and the correct sign-in action',async t=>{
+ const {$,wait,requests}=await load(t,database(t),false)
+ await wait(()=>$('.showcase'))
+ assert.equal($('#mode').textContent,'Owner sign-in')
+ assert.ok($('#add').hidden&&$('#nav').hidden)
+ assert.deepEqual(requests,['/cloud/session','/showcase/library'])
+ assert.equal($('.tile'),null)
+})
+test('Live editor publishes a featured card, hides it and prevents stale updates',async t=>{
+ const env=database(t)
+ const {$,wait}=await load(t,env)
+ assert.equal($('#mode').textContent,'Account ▾')
+ assert.ok(!$('#add').hidden)
+ $('#add').click()
+ const form=$('#entry')
+ form.elements.player.value='Maddy Siegrist'
+ form.elements.price.value='132.42'
+ form.elements.purchasePrice.value='22.57'
+ form.elements.featureCard.click()
+ form.querySelector('.primary').click()
+ await wait(()=>$('.tile'))
+ const visitor=await load(t,env,true,'?showcase')
+ await visitor.wait(()=>visitor.$('.showcase'))
+ assert.match(visitor.$('#app').textContent,/Maddy Siegrist/)
+ assert.doesNotMatch(visitor.$('#app').textContent,/132\.42|22\.57/)
+ const read=await publicApi(new Request(origin+'/showcase/library'),env)
+ assert.doesNotMatch(await read.text(),/132\.42|22\.57|price/i)
+ assert.deepEqual(visitor.requests,['/showcase/library'])
+ const other=await load(t,env)
+ other.$('.tile').click()
+ other.$('#profile-edit').click()
+ $('.tile').click()
+ assert.match($('#box').textContent,/132\.42/)
+ assert.match($('#box').textContent,/22\.57/)
+ $('#profile-edit').click()
+ const el=$('#entry').elements
+ assert.ok(el.featureCard.checked)
+ el.privateCard.click()
+ assert.ok(!el.featureCard.checked&&el.featureCard.disabled)
+ $('#entry .primary').click()
+ await wait(()=>!$('#box').open)
+ other.$('#entry .primary').click()
+ await other.wait(()=>other.$('#error').textContent.includes('Another device'))
+ const guest=await load(t,env,false)
+ await guest.wait(()=>guest.$('.showcase'))
+ assert.doesNotMatch(guest.$('#app').textContent,/Maddy Siegrist|132\.42/)
+ $('.tile').click();$('#profile-edit').click();$('#remove').click()
+ await wait(()=>!$('#box').open)
+ assert.equal($('.tile'),null)
+})
+test('Front and back photo links drop out of public access after hiding',async t=>{
+ const env=database(t)
+ const {w,$}=await load(t,env)
+ const card={player:'Test',sport:'Basketball',tags:[],qty:1,price:'500',image:'data:image/jpeg;base64,/9j/2Q==',imageBack:'data:image/jpeg;base64,/9j/2g=='}
+ await w.cloudSave([card])
+ assert.equal(env.objects.size,2)
+ const visible=await (await publicApi(new Request(origin+'/showcase/library'),env)).json()
+ assert.equal(visible.cards.length,1)
+ const {image,imageBack}=visible.cards[0]
+ assert.notEqual(image,imageBack)
+ for(const path of [image,imageBack])assert.equal((await publicApi(new Request(origin+path),env)).status,200)
+ $('.tile').click();$('#flip-card').click()
+ assert.ok($('img[alt="Card back"]'))
+ $('#profile-close').click()
+ await w.cloudSave([{...card,hidden:true}])
+ for(const path of [image,imageBack])assert.equal((await publicApi(new Request(origin+path),env)).status,404)
+})
+
+test('Owner can feature, hide and republish without making prices public',async t=>{
+  const env=database(t)
+  const {w,$,wait}=await load(t,env)
+  const records=async()=> (await (await publicApi(new Request(origin+'/showcase/library'),env)).json()).cards
+  await w.cloudSave([{player:'One',sport:'Basketball',qty:1,tags:[],price:'300'}])
+  for(const [button,count] of [['#profile-feature',1],['#profile-visibility',0],['#profile-visibility',1]]){
+    $('.tile').click()
+    $(button).click()
+    await wait(()=>!$('#box').open)
+    const rows=await records()
+    assert.equal(rows.length,count)
+    if(count){
+      assert.equal(rows[0].price,undefined)
+      assert.equal(!!rows[0].featured,button==='#profile-feature')
+    }
+  }
+})
+test('Signed-in account can preview a featured card and flip the public photo',async t=>{
+  const env=database(t)
+  const {w}=await load(t,env)
+  await w.cloudSave([{player:'Example',sport:'Basketball',qty:1,tags:['Rookie'],price:'675.55',featured:true,
+    image:'data:image/jpeg;base64,/9j/2Q==',imageBack:'data:image/jpeg;base64,/9j/2g=='}])
+  const {$,wait}=await load(t,env,true,'?showcase')
+  await wait(()=>$('#scOpen'))
+  $('#scOpen').click()
+  assert.ok($('#box').open)
+  assert.doesNotMatch($('#box').textContent,/675.55/)
+  const front=$('#scFocus img').src
+  $('#scFlip').click()
+  assert.notEqual($('#scFocus img').src,front)
+  assert.ok($('#scFocus img').src.startsWith(origin+'/showcase/photos/'))
+})
+test('Empty owner dashboard and private filter reflect two separate visibility choices',async t=>{
+  const env=database(t)
+  const {w,$}=await load(t,env)
+  assert.ok($('.firstCard'))
+  await w.cloudSave([{player:'Private',sport:'Hockey',qty:1,tags:[],hidden:true},{player:'Public',sport:'Hockey',qty:1,tags:[]}])
+  w.filterHome('Hidden')
+  assert.match($('#results').textContent,/Private/)
+  assert.doesNotMatch($('#results').textContent,/Public/)
+})
+
+test('A custom PC syncs across owner devices without exposing the name on the public API',async t=>{
+ const env=database(t)
+ const first=await load(t,env)
+ first.w.pcDialog()
+ first.$('#pcForm').elements.player.value='My Player'
+ first.$('#pcForm button.primary').click()
+ await first.wait(()=>!first.$('#box').open)
+ const second=await load(t,env)
+ assert.match(second.$('#app').textContent,/My Player/)
+ const result=await publicApi(new Request(origin+'/showcase/library'),env)
+ assert.deepEqual(await result.json(),{cards:[]})
+ second.w.go('My PCs','My Player',true)
+ await second.w.removePC()
+ assert.doesNotMatch(second.$('#app').textContent,/My Player/)
+})
+
+test('A public link survives edits but becomes unavailable when hidden',async t=>{
+ const env=database(t)
+ const {w,$,wait}=await load(t,env)
+ await w.cloudSave([{player:'Player',sport:'Football',price:'60',tags:[],qty:1}])
+ $('.tile').click()
+ const url=new URL($('.profile-sharing a').href)
+ const id=url.searchParams.get('card')
+ assert.ok(id)
+ $('#profile-edit').click()
+ $('#entry').elements.player.value='Edited Name'
+ $('#entry .primary').click()
+ await wait(()=>!$('#box').open)
+ const guest=await load(t,env,false,url.search)
+ await guest.wait(()=>guest.$('#box').open)
+ assert.match(guest.$('#box').textContent,/Edited Name/)
+ $('.tile').click()
+ $('#profile-visibility').click()
+ await wait(()=>!$('#box').open)
+ const hidden=await load(t,env,false,url.search)
+ await hidden.wait(()=>hidden.$('.sc-missing'))
+ assert.doesNotMatch(hidden.$('#app').textContent,/Edited Name/)
+})
+
+test('New device refreshes only when the cloud revision changes',async t=>{
+ const env=database(t)
+ const first=await load(t,env)
+ const second=await load(t,env)
+ Object.defineProperty(second.d,'hidden',{value:false})
+ await first.w.cloudSave([{player:'Cross Device',sport:'Baseball',tags:[],qty:1}])
+ await second.w.refreshVault()
+ assert.match(second.$('#app').textContent,/Cross Device/)
+ assert.ok(second.requests.includes('/cloud/library?since=0'))
+ const node=second.$('.tile')
+ await second.w.refreshVault()
+ assert.equal(second.$('.tile'),node)
+})
+test('Account shows owner storage reserved for distinct photos and removal blocks future public reads',async t=>{
+ const env=database(t)
+ const {w,$,wait}=await load(t,env)
+ const card={player:'Portrait',sport:'Hockey',tags:[],qty:1,image:'data:image/jpeg;base64,/9j/2Q=='}
+ await w.cloudSave([card])
+ const photo=(await (await publicApi(new Request(origin+'/showcase/library'),env)).json()).cards[0].image
+ $('#mode').click()
+ await wait(()=>$('#usage progress'))
+ assert.equal($('#usage progress:last-of-type').max,1990000)
+ assert.equal($('#usage').querySelectorAll('progress')[1].value,4)
+ $('#box').close()
+ $('.tile').click()
+ $('#profile-edit').click()
+ $('.clear-photo').click()
+ $('#entry .primary').click()
+ await wait(()=>!$('#box').open)
+ assert.equal((await publicApi(new Request(origin+photo),env)).status,404)
+})
+test('Import as hidden keeps all records off the showcase and prevents duplicate import',async t=>{
+ const env=database(t)
+ const {w,$,wait}=await load(t,env)
+ const raw=JSON.stringify({format:'roster.cards',version:1,cards:[{player:'Imported',price:'42',sport:'Hockey',tags:[],qty:1,featured:true}]})
+ async function chooseBackup(){
+    w.openBackup()
+    $('#privateImport').checked=true
+    Object.defineProperty($('#readBackup'),'files',{value:[{text:async()=>raw}]})
+    await $('#readBackup').onchange()
+ }
+ await chooseBackup()
+ assert.match($('#backupPreview').textContent,/0 public/)
+ $('#importCards').click()
+ await wait(()=>!$('#box').open)
+ assert.deepEqual((await (await publicApi(new Request(origin+'/showcase/library'),env)).json()).cards,[])
+ await chooseBackup()
+ assert.ok($('#importCards').hidden)
+ assert.match($('#backupPreview').textContent,/1 identical/)
+})
+test('Failed upload keeps the editor and entered details intact',async t=>{
+ const env=database(t)
+ const {w,$,wait}=await load(t,env)
+ $('#add').click()
+ $('#entry').elements.player.value='Unsaved draft'
+ w.fetch=async()=>new Response('',{status:503})
+ $('#entry .primary').click()
+ await wait(()=>$('#error').textContent.includes('Could not confirm'))
+ assert.ok($('#box').open)
+ assert.equal($('#entry').elements.player.value,'Unsaved draft')
+ assert.equal($('#sync').textContent,'Save unconfirmed')
+})
+test('PC shortcuts narrow by card number without changing privacy or parallel',async t=>{
+  const {w,$}=await load(t,database(t))
+  $('#add').click()
+  const el=$('#entry').elements
+  el.player.value='Maddy Siegrist'
+  el.year.value='2023'
+  el.product.value='Prizm'
+  el.number.value='#135'
+  el.privateCard.click()
+  el.variant.click()
+  el.parallel.value='Silver'
+  el.number.dispatchEvent(new w.Event('input',{bubbles:true}))
+  assert.equal($('#lookup').textContent,'1 PC match')
+  $('#lookup').click()
+  $('.matches button').click()
+  assert.equal(el.school.value,'Villanova')
+  assert.equal(el.privateCard.checked,true)
+  assert.equal(el.parallel.value,'Silver')
+  assert.equal(el.number.value,'135')
+  assert.equal(el.tags[0].checked,true)
+})

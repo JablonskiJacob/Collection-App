@@ -1,14 +1,22 @@
-.cloud-panel #cloudStatus {
-  padding:16px;
-  margin:18px 0;
-  background:#111417;
-  border:1px solid var(--line);
-  border-radius:12px;
-  line-height:1.7;
-  white-space:pre-line;
-  font-variant-numeric:tabular-nums;
-}
-.cloud-panel #error {color:#ffc28d}
-.cloud-panel #error:empty,.cloud-panel #cloudActions:empty {display:none}
-.cloud-panel #cloudActions button {flex:1 1 170px}
-.cloud-panel p {line-height:1.5}
+header [hidden]{display:none!important}
+#sync{color:var(--lime);font-size:12px}
+#sync[hidden]+#mode{margin-left:auto}
+#notice:not(:empty){padding:12px;background:#392d20;border-radius:10px}
+@media(max-width:760px){header #sync{order:5;width:100%;text-align:right}header #mode{margin-left:auto}header b{font-size:23px}}
+.metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:22px}
+.metrics button{background:#191b1f;text-align:left;min-width:0;padding:15px}
+.metrics button:hover{background:#22272a}
+.metrics b{display:block;font-size:clamp(22px,2.4vw,34px);margin-top:6px;letter-spacing:-.05em}
+.metrics button:first-child b{color:var(--lime)}
+.overview-note{margin-top:12px;font-size:14px}
+.firstCard{margin-top:24px;background:linear-gradient(115deg,#20302c,#162020);border:1px solid #394a44;padding:20px;border-radius:14px}
+.firstCard small{display:block;margin-top:5px}
+.firstCard b{font-size:20px}
+.firstCard button{font-size:14px}
+#entry .clear-photo{padding:6px 10px;margin:6px 0;font-size:12px}
+@media(max-width:850px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.metrics button{padding:10px}.metrics small{font-size:12px}.firstCard .end,.overview-note .end{margin-left:0}.firstCard{padding:14px}.firstCard button{font-size:13px}.firstCard>div{width:100%}}
+@media(max-width:370px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.storage{padding:14px;background:#131517;border-radius:10px;margin:18px 0}
+.storage label{display:block;color:#ddd;margin:0 0 12px}
+.storage progress{display:block;width:100%;height:12px;margin-top:4px;accent-color:var(--lime)}
+.profile-sharing a{align-self:center;font-size:13px}

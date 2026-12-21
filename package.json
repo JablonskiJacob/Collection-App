@@ -1,7 +1,16 @@
 {
- "name":"sensed-vault",
- "private":true,
- "scripts":{"build":"node build.cjs","test":"node --test tests.cjs worker.test.mjs","deploy":"npm run build && wrangler deploy"},
- "dependencies":{"jose":"^6.1.0"},
- "devDependencies":{"wrangler":"4.176.0"}
+ "name": "sensed-vault",
+ "private": true,
+ "scripts": {
+  "build": "node build.cjs",
+  "test": "node build.cjs && node --test tests.cjs worker.test.mjs public.test.mjs app.test.mjs",
+  "deploy": "npm run build && wrangler deploy"
+ },
+ "dependencies": {
+  "jose": "^6.1.0"
+ },
+ "devDependencies": {
+  "jsdom": "^29.1.1",
+  "wrangler": "4.176.0"
+ }
 }

@@ -3,6 +3,15 @@
 <title>Vault · Collections</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top left,#20252b,transparent 60%),#101113;color:#fafafa;font:16px system-ui;min-height:100vh}header{padding:25px 6%;border-bottom:1px solid #ffffff15;font:bold italic 29px Arial;letter-spacing:-1.6px}i,a span{color:#ccfa78}main{max-width:1280px;margin:auto;padding:clamp(45px,10vh,120px) 5%}small,span{font:700 12px monospace;letter-spacing:2px;text-transform:uppercase}small{color:#a7adb5}h1{font-size:clamp(34px,5vw,62px);letter-spacing:-.055em;margin:10px 0 38px}section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}article,a{position:relative;overflow:hidden;isolation:isolate;display:block;padding:32px;border-radius:22px;border:1px solid #ffffff20;background:linear-gradient(135deg,#292c32,#191a1d);color:#afb4bf;text-decoration:none}a{color:white;background:linear-gradient(135deg,#244a64,#152036)}a:hover,a:focus-visible{border-color:#ccfa78}svg{width:100%;height:185px;display:block;margin:0 auto 32px;filter:drop-shadow(0 10px 10px #0004)}h2{font-size:clamp(22px,2.5vw,34px);letter-spacing:-.05em;margin:0 0 8px}a:hover svg{transform:translateY(-5px)}a svg{transition:transform .2s}p{color:#9da4ad;margin-top:28px}@media(max-width:800px){section{grid-template-columns:1fr}svg{height:124px;margin-bottom:15px}article,a{padding:22px}h1{margin-bottom:22px}}
+
+.collection-art{height:185px;display:flex;isolation:isolate;justify-content:center;align-items:center;margin-bottom:32px}
+.collection-art img{position:absolute;width:39%;height:165px;object-fit:contain;filter:drop-shadow(0 8px 12px #060d1788);transition:transform .2s}
+.collection-art img:first-child{z-index:2;transform:rotate(-4deg)}
+.collection-art img:nth-child(2){transform:translateX(42%) rotate(13deg)}
+.collection-art img:nth-child(3){transform:translateX(-42%) rotate(-17deg)}
+.collection-art img:only-child{width:63%;height:190px}
+a:hover .collection-art img:first-child{transform:rotate(0) translateY(-5px)}
+@media(max-width:800px){.collection-art{height:145px;margin-bottom:18px}.collection-art img,.collection-art img:only-child{height:136px}}
 </style><link rel=stylesheet href="covers.css"><script src="covers.js"></script></head>
 <body><header><i>///</i> Vault</header>
 <main><small>Sensed / Collections</small><h1>Choose a collection</h1>
@@ -25,4 +34,25 @@
 <g stroke="#9aa0ab" opacity=".32" fill="none"><circle cx="190" cy="95" r="35"/><circle cx="190" cy="95" r="38.2"/><circle cx="190" cy="95" r="41.4"/><circle cx="190" cy="95" r="44.6"/><circle cx="190" cy="95" r="47.8"/><circle cx="190" cy="95" r="51"/><circle cx="190" cy="95" r="54.2"/><circle cx="190" cy="95" r="57.400000000000006"/><circle cx="190" cy="95" r="60.6"/><circle cx="190" cy="95" r="63.8"/><circle cx="190" cy="95" r="67"/><circle cx="190" cy="95" r="70.2"/><circle cx="190" cy="95" r="73.4"/><circle cx="190" cy="95" r="76.6"/><circle cx="190" cy="95" r="79.80000000000001"/><circle cx="190" cy="95" r="83"/></g>
 <circle cx="190" cy="95" r="29" fill="#aa9aaa"/><circle cx="190" cy="95" r="5" fill="#1b1e23"/><path d="M178 84h24M182 80h16M180 107h20" stroke="#413743"/>
 </svg><h2>Vinyl</h2><span>Coming soon</span></article></div></section>
-<p>More collections to come.</p></main><script>covers()</script></body></html>
+<p>More collections to come.</p></main><script>
+async function collectionPreview(){
+  const response=await fetch('/showcase/cover',{cache:'no-store'})
+  if(!response.ok)return
+  const {count,photos}=await response.json()
+  const item=document.querySelector('[data-cover="Sports Cards"] a')
+  if(count)item.querySelector('span').textContent=count.toLocaleString()+' public '+(count===1?'card':'cards')+' ↗'
+  if(!photos.length)return
+  const art=document.createElement('div')
+  art.className='collection-art'
+  const images=await Promise.all(photos.map(async url=>{
+    const image=new Image()
+    image.alt=''
+    image.src=url
+    try{await image.decode();return image}catch{return null}
+  }))
+  art.append(...images.filter(Boolean))
+  if(art.children.length)item.querySelector('svg').replaceWith(art)
+}
+if(location.protocol==='file:')covers()
+else collectionPreview().catch(()=>{})
+</script></body></html>

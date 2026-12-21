@@ -43,3 +43,8 @@ globalThis.basketballCatalog = [
   {"maker":"Topps","product":"Topps Basketball","leagues":["NBA"],"seasons":["2025-26"],"inserts":[],"parallels":["Rainbow Foilboard","Holo Foil","Aqua Holo Foil","Pink Holo Foil"],"source":"https://www.checklistinsider.com/2025-26-topps-basketball"},
   {"maker":"Panini","product":"Impeccable","leagues":["NBA"],"seasons":["2022-23"],"inserts":["Stainless Stars"],"parallels":[],"source":"https://gogts.net/2022-23-panini-impeccable-nba-basketball-cards-checklist/"}
 ]
+globalThis.basketballCatalog.push({
+  maker:'Panini',product:'Impeccable',leagues:['WNBA'],seasons:['2025'],
+  inserts:['WNBA Champions Signatures'],parallels:['Silver','Gold','Holo Silver','Holo Gold','Platinum'],
+  source:'https://www.checklistinsider.com/2025-panini-impeccable-wnba-basketball'
+})

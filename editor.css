@@ -78,3 +78,56 @@
 .lookup-dialog{display:none}
 .lookup-dialog[open]{display:flex;flex-direction:column}
 @media(max-height:630px){.lookup-dialog p{font-size:12px;margin:6px 0}.lookup-dialog{padding:12px}}
+#entry label.visibility{display:flex;align-items:flex-start;gap:10px;padding:11px;margin-top:12px;background:#14171a;border:1px solid #393c42;border-radius:8px;cursor:pointer;color:#fff}
+#entry label.visibility input{width:16px;height:16px;margin:2px 0;flex:none}
+#entry label.visibility small{display:block;font-size:12px;margin-top:3px;line-height:1.35}
+#entry label.visibility:has(:checked){border-color:var(--lime)}
+#entry .photo-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#entry .photo-pair img{max-width:100%;max-height:88px;width:auto;margin:12px auto 0}
+#entry label.visibility:has(:disabled){opacity:.58;cursor:not-allowed}
+
+/* Keep actions within the visible viewport while the on-screen keyboard is open. */
+#box:has(#entry){top:var(--editor-top,0px);bottom:var(--editor-bottom,0px);max-height:calc(100dvh - 8px)}
+#entry .body{min-height:0;scroll-padding-block:14px;align-content:start}
+#entry .top,#entry footer{flex:none}
+#entry #error:empty{display:none}
+#entry #error:not(:empty){max-height:5em;overflow:auto;overflow-wrap:anywhere}
+#entry #options{overflow-wrap:anywhere;touch-action:pan-y;scrollbar-gutter:stable}
+#entry .photo-pair{margin-top:12px}
+#entry .lookup input:focus-visible,#entry button:focus-visible{outline:2px solid var(--lime);outline-offset:1px}
+#entry .toggle label:has(input:focus-visible){outline:2px solid var(--lime)}
+#entry .flags label:has(input:focus-visible){outline:2px solid white}
+#entry #summary{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#entry.compact .top,#entry.compact footer{padding:5px 10px;gap:4px}
+#entry.compact #summary{display:none}
+#entry.compact .top h2{font-size:17px}
+#entry.compact footer button{padding:8px}
+@media(max-width:780px){
+  #entry .body{gap:8px;padding:8px}
+  #entry .fields{gap:10px}
+  #entry .flags label{min-height:38px}
+  #entry #options [role=option]{min-height:44px}
+  #entry .lookup input{padding-right:22px}
+  .lookup:after{right:10px}
+  #entry #reference{min-height:18px}
+}
+@media(max-width:560px){
+  #entry footer{display:grid;grid-template-columns:minmax(0,1fr);padding:8px 10px max(8px,env(safe-area-inset-bottom))}
+  #entry footer .row{display:grid;grid-template-columns:1fr 1fr}
+  #entry footer .row:has(.keep){grid-template-columns:1fr 1.3fr}
+  #entry footer .row button{margin:0;font-size:13px;min-height:40px;padding:7px 4px}
+  #entry footer .keep{grid-column:1/-1;min-height:24px}
+  #entry.compact footer .row:has(.keep){grid-template-columns:1fr 1fr 1.25fr}
+  #entry.compact footer .keep{grid-column:auto}
+  #entry.compact footer .row button{font-size:12px}
+}
+@media(max-width:380px){
+  #entry .body section{padding:10px}
+  #entry .fields{gap:8px}
+  #entry .toggle span{font-size:12px}
+  #entry .top button{padding:7px 9px}
+  #entry .body section:not(.classification) .fields:not(.photo-pair){grid-template-columns:1fr}
+}
+.match-switch button{padding:6px 12px;margin-top:8px;font-size:13px;color:var(--lime)}
+.lookup-dialog .matches{min-height:0}
+#entry #lookup{white-space:nowrap}

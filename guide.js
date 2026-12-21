@@ -10,8 +10,10 @@ function kindOf(c){
   return c.kind || (c.tags?.includes('Insert') || (norm(c.insert)&&norm(c.insert)!=='base') ? 'Insert':'Base')
 }
 function sameCard(a,b){
+  if(norm(a.purchasePrice)!==norm(b.purchasePrice)||norm(a.price)!==norm(b.price))return false
+  if(!!a.featured!==!!b.featured||a.image!==b.image||a.imageBack!==b.imageBack)return false
   const identity = c=>[kindOf(c),...(c.tags||[]).filter(t=>!['Base','Insert'].includes(t)).sort()].join('|')
-  return identity(a)===identity(b) && ['player',...productKeys,'insert','parallel','number'].every(k=>norm(a[k])===norm(b[k]))
+  return !!a.hidden===!!b.hidden && identity(a)===identity(b) && ['player',...productKeys,'insert','parallel','number'].every(k=>norm(a[k])===norm(b[k]))
 }
 function productRows(values,library){
   const saved=library.filter(c=>c.sport===values.sport&&c.product).map(c=>({
@@ -71,15 +73,41 @@ function guide(form,card,adding){
     if(active){active.setAttribute('aria-expanded','false');active.removeAttribute('aria-activedescendant')}
     menu.hidden=true;active=null
   }
+  const body=form.querySelector('.body')
+  const viewport=window.visualViewport
+  const dialog=form.closest('dialog')
   function position(){
     if(!active)return
     const rect=active.getBoundingClientRect()
-    const width=Math.min(innerWidth-32,Math.max(rect.width,270))
-    const below=innerHeight-rect.bottom-18, above=rect.top-18
+    const area=body.getBoundingClientRect()
+    if(rect.bottom<=area.top||rect.top>=area.bottom){close();return}
+    const width=Math.min(area.width-12,Math.max(rect.width,270))
+    const below=area.bottom-rect.bottom-8, above=rect.top-area.top-8
     const up=below<200&&above>below
-    Object.assign(menu.style,{width:width+'px',left:Math.max(16,Math.min(rect.left,innerWidth-width-16))+'px',
-      top:up?'auto':rect.bottom+4+'px',bottom:up?innerHeight-rect.top+4+'px':'auto',maxHeight:Math.min(246,up?above:below)+'px'})
+    Object.assign(menu.style,{width:width+'px',left:Math.max(area.left+6,Math.min(rect.left,area.right-width-6))+'px',
+      top:up?'auto':rect.bottom+4+'px',bottom:up?innerHeight-rect.top+4+'px':'auto',maxHeight:Math.max(48,Math.min(246,up?above:below))+'px'})
   }
+  function layout(){
+    if(!form.isConnected)return
+    const h=viewport?.height||innerHeight
+    form.style.maxHeight=Math.max(120,h-14)+'px'
+    form.classList.toggle('compact',h<470)
+    if(dialog){
+      dialog.style.setProperty('--editor-top',(viewport?.offsetTop||0)+'px')
+      dialog.style.setProperty('--editor-bottom',Math.max(0,innerHeight-h-(viewport?.offsetTop||0))+'px')
+    }
+    position()
+  }
+  const lifecycle=new AbortController()
+  const events={signal:lifecycle.signal}
+  window.addEventListener('resize',layout,events)
+  viewport?.addEventListener('resize',layout,events)
+  viewport?.addEventListener('scroll',layout,events)
+  dialog?.addEventListener('close',()=>{
+    // Save + next can reopen this dialog before the previous close event arrives.
+    if(!dialog.open||!form.isConnected)lifecycle.abort()
+  },events)
+  layout()
   function open(input,filter=false){
     if(active!==input)close()
     active=input
@@ -105,14 +133,20 @@ function guide(form,card,adding){
     menu.hidden=false;menu.scrollTop=0;position()
   }
   function refresh(){
+    if(adding){
+      const matches=suggestedEntries(el)
+      $('lookup').textContent=matches.length?(matches.length===1?'1 PC match':matches.length+' PC matches'):'Find PC card'
+    }
+    el.featureCard.disabled=el.privateCard.checked
+    if(el.privateCard.checked)el.featureCard.checked=false
     const insert=el.kind.value==='Insert'
     el.insert.disabled=!insert
-    el.insert.placeholder=insert?'Search or enter insert':'Base set'
+    el.insert.placeholder=insert?'Find or type':'Base set'
     el.parallel.disabled=!el.variant.checked
-    el.parallel.placeholder=el.variant.checked?'Search or enter parallel':'Standard finish'
+    el.parallel.placeholder=el.variant.checked?'Find or type':'Standard'
     const ref=matching().find(r=>r.source)
     const source=ref?.source
-    $('reference').innerHTML='Across seasons.'+(source?' <a href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">Checklist '+esc(ref.seasons?.[0]||'')+' ↗</a>':'')
+    $('reference').innerHTML='Suggestions span seasons.'+(source?' <a href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">Checklist '+esc(ref.seasons?.[0]||'')+' ↗</a>':'')
     const tags=Array.from(form.querySelectorAll('[name=tags]:checked'),v=>v.value==='Rookie'?'RC':v.value)
     $('summary').textContent=[insert?(el.insert.value||'Insert'):'Base',el.variant.checked?(el.parallel.value||'Parallel'):'',...tags].filter(Boolean).join(' · ')
   }
@@ -162,15 +196,17 @@ function guide(form,card,adding){
     if(o.year)el.year.value=o.year
     close();commit(field,o.row)
   }
-  menu.onmousedown=e=>e.preventDefault()
+  menu.onmousedown=e=>{if(e.target.closest('[data-i]'))e.preventDefault()}
   menu.onclick=e=>{const option=e.target.closest('[data-i]');if(option&&active)pick(+option.dataset.i)}
   for(const input of controls){
     input.onfocus=()=>{if(input.value)input.select()}
     input.onclick=()=>open(input)
-    input.oninput=()=>open(input,true)
+    input.oninput=e=>{if(!e.isComposing)open(input,true)}
     input.onblur=()=>{if(active===input)close();commit(input)}
     input.onkeydown=e=>{
+      if(e.isComposing||e.keyCode===229)return
       if(e.key==='Escape'&&active){e.preventDefault();close();return}
+      if(e.key==='Tab'&&active&&index>=0){pick(index);return}
       if(e.key==='Enter'&&!active){e.preventDefault();commit(input);return}
       if(e.key==='Enter'&&active){e.preventDefault();if(index>=0)pick(index);else{close();commit(input)}return}
       if(!['ArrowUp','ArrowDown'].includes(e.key))return
@@ -180,15 +216,16 @@ function guide(form,card,adding){
       index=index<0?(e.key==='ArrowDown'?0:choices.length-1):(index+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length
       for(const [i,node] of Array.from(menu.children).entries())node.setAttribute('aria-selected',i===index)
       input.setAttribute('aria-activedescendant','choice'+index)
-      menu.children[index].scrollIntoView({block:'nearest'})
+      const choice=menu.children[index]
+      const top=choice.offsetTop,bottom=top+choice.offsetHeight
+      if(top<menu.scrollTop)menu.scrollTop=top
+      else if(bottom>menu.scrollTop+menu.clientHeight)menu.scrollTop=bottom-menu.clientHeight
     }
   }
-  form.querySelector('.body').onscroll=()=>{
-    if(!active)return
-    const box=active.getBoundingClientRect(),body=form.querySelector('.body').getBoundingClientRect()
-    if(box.bottom<body.top||box.top>body.bottom)close()
-    else position()
-  }
+  body.onscroll=position
+  form.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&e.target.matches('input:not([type=file])'))e.preventDefault()
+  })
   form.oninput=refresh
   form.onchange=e=>{if(e.target===form)lastSeries=values();refresh()}
   el.sport.onchange=()=>{
@@ -226,7 +263,7 @@ function editorMarkup(c,adding){
     <button type=button class=end onclick="box.close()" aria-label=Close>×</button></div>
     <div class=body>
       <section><h3>Player &amp; team</h3><div class=fields>
-        ${field('player','Player *','Search or type a name','required pattern=".*\\S.*" autofocus')}
+        ${field('player','Player *','Find or type','required pattern=".*\\S.*" autofocus')}
         <label>Sport<select name=sport>${opts(sports)}</select></label>
         ${field('team','Team on card','Team name')}
         ${field('school','College / alumni','School name')}
@@ -234,8 +271,8 @@ function editorMarkup(c,adding){
       <section><div class=seriesTitle><h3>Series</h3><button type=button hidden id=reuse>Reuse last series</button></div><div class=fields>
         ${field('league','League','e.g. WNBA')}
         ${field('year','Year or season','e.g. 2024–25')}
-        ${field('maker','Manufacturer','Any manufacturer')}
-        ${field('product','Product / series','Try WNBA Prizm')}
+        ${field('maker','Manufacturer','Any maker')}
+        ${field('product','Product / series','Find a series')}
       </div><small id=reference></small></section>
       <section class=classification><h3>Card type</h3>
         <div class=fields>
@@ -249,9 +286,18 @@ function editorMarkup(c,adding){
       <section><h3>Your copy</h3><div class=fields>
         ${field('number','Card number','e.g. 23','',false)}
         ${field('qty','Quantity','','type=number min=1 required',false)}
-        ${field('price','Value per card ($)','Optional','type=number min=0 step=0.01',false)}
-        <label>Front photo<span class="filebox"><span id=filename>＋ Choose photo</span><input name=photo type=file accept="image/*"></span></label>
-      </div><div class=thumb>${c.image?'<img alt="Current card" src="'+esc(c.image)+'">':''}</div></section>
+        ${field('purchasePrice','Paid per card ($) · Private','Optional','type=number min=0 step=0.01',false)}
+        ${field('price','Est. value ($) · Private','Optional','type=number min=0 step=0.01',false)}
+      </div><div class="fields photo-pair">
+        <label>Front photo<span class="filebox"><span id=filename>＋ Choose photo</span><input name=photo type=file accept="image/*"></span><span class=thumb>${c.image?'<img alt="Current front" src="'+esc(c.image)+'">':''}</span></label>
+        <label>Back photo<span class="filebox"><span id=backfilename>＋ Choose photo</span><input name=backPhoto type=file accept="image/*"></span><span class=backthumb>${c.imageBack?'<img alt="Current back" src="'+esc(c.imageBack)+'">':''}</span></label>
+      </div>
+      <label class=visibility><input type=checkbox name=privateCard ${checked(c.hidden)}>
+        <span>Hide from public view<small>Cards are public by default. Check this to keep all copies of this entry private.</small></span>
+      </label>
+      <label class=visibility><input type=checkbox name=featureCard ${checked(!c.hidden&&c.featured)} ${c.hidden?'disabled':''}>
+        <span>Feature this card<small>Only public cards can be featured. Both photos are visible to visitors.</small></span>
+      </label></section>
     </div>
     <footer><div id=summary aria-live=polite></div><div id=error role=alert></div>
     <div class=row>${adding?'<label class=keep><input id=keepPlayer type=checkbox> Keep player</label>':'<button type=button id=remove>Delete</button>'}<button class="primary end">Save card</button>${adding?'<button value=again>Save + next in series</button>':''}</div></footer>
@@ -259,6 +305,10 @@ function editorMarkup(c,adding){
   </form>`
 }
 function classify(x,form){
+  x.hidden=form.has('privateCard')
+  x.featured=!x.hidden&&form.has('featureCard')
+  delete x.featureCard
+  delete x.privateCard
   x.tags=form.getAll('tags')
   if(x.kind==='Insert')x.tags.push('Insert')
   else x.insert=''

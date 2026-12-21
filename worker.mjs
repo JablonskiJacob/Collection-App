@@ -1,3 +1,4 @@
+import {publicApi} from './public.mjs'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 
 const privateHeaders = {
@@ -70,11 +71,26 @@ export async function api(req, db, bucket) {
   if (url.pathname === '/cloud/session') {
     return req.method === 'GET' ? json({owner:true}) : fail(405, 'Method not allowed')
   }
+  if(url.pathname==='/cloud/storage'){
+    if(req.method!=='GET')return fail(405,'Method not allowed')
+    await ensureTable(db)
+    const size=await db.prepare('SELECT length(CAST(cards AS BLOB)) AS bytes FROM vault_library WHERE id=1').first()
+    const table=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='vault_photos'").first()
+    const photos=table?await db.prepare('SELECT COALESCE(SUM(bytes),0) AS bytes FROM vault_photos').first():null
+    return json({metadata:size?.bytes||0,maxMetadata:maxBytes,photos:photos?.bytes||0,maxPhotos:5000000000})
+  }
   if (url.pathname !== '/cloud/library') return fail(404, 'Not found')
   if (req.method === 'GET') {
     await ensureTable(db)
+    const since=url.searchParams.get('since')
+    if(since!==null){
+      const state=await db.prepare('SELECT revision FROM vault_library WHERE id=1').first()
+      if(String(state?.revision||0)===since)return json({revision:state?.revision||0})
+    }
     const row = await db.prepare('SELECT revision, cards FROM vault_library WHERE id=1').first()
-    return json(row ? {revision:row.revision, cards:JSON.parse(row.cards)} : {revision:0,cards:[]})
+    if(!row)return json({revision:0,cards:[]})
+    const payload=JSON.parse(row.cards)
+    return json(Array.isArray(payload)?{revision:row.revision,cards:payload}:{revision:row.revision,cards:payload.cards,players:payload.players})
   }
   if (req.method !== 'PUT') return fail(405, 'Method not allowed')
   if (req.headers.get('Origin') !== url.origin) return fail(403, 'Same-origin requests only')
@@ -89,22 +105,29 @@ export async function api(req, db, bucket) {
   } catch {
     return fail(400, 'Invalid JSON')
   }
-  const {revision, cards} = body ?? {}
+  const {revision,cards,players}=body??{}
+  if(players!==undefined && (!Array.isArray(players)||players.some(p=>typeof p!=='string'||!p.trim()||p.length>64)))return fail(400,'Invalid player list')
   if (!Number.isSafeInteger(revision) || revision < 0 || revision >= Number.MAX_SAFE_INTEGER ||
       !Array.isArray(cards) || cards.some(c => !c || typeof c.player !== 'string' ||
+        (c.id!==undefined&&(typeof c.id!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(c.id))) ||
         !c.player.trim() || !Array.isArray(c.tags) || c.tags.some(t=>typeof t !== 'string') ||
+        (c.photoBackId!==undefined&&(!bucket||typeof c.photoBackId!=='string'||!photoPattern.test(c.photoBackId)||c.imageBack!=null)) ||
+        (c.imageBack!=null&&(typeof c.imageBack!=='string'||!c.imageBack.startsWith('data:image/jpeg;base64,'))) ||
         (c.photoId!==undefined&&(!bucket||typeof c.photoId!=='string'||!photoPattern.test(c.photoId)||c.image!=null)) ||
-        !Number.isSafeInteger(c.qty) || c.qty < 1 ||
+        (c.featured!==undefined&&typeof c.featured!=='boolean') || Object.hasOwn(c,'visibility') ||
+        (c.hidden!==undefined&&typeof c.hidden!=='boolean') || !Number.isSafeInteger(c.qty) || c.qty < 1 ||
         (c.image != null && (typeof c.image !== 'string' || !c.image.startsWith('data:image/jpeg;base64,'))))) {
     return fail(400, 'Invalid library or revision')
   }
-  const serialized = JSON.stringify(cards)
+  const ids=cards.map(c=>c.id).filter(Boolean)
+  if(new Set(ids).size!==ids.length)return fail(400,'Duplicate card identifier')
+  const serialized=JSON.stringify(players===undefined?cards:{cards,players})
   if (new TextEncoder().encode(serialized).length > maxBytes) return tooLarge()
   await ensureTable(db)
   // Compare and write in one statement, including concurrent first-time uploads.
   const result = revision === 0
     ? await db.prepare('INSERT INTO vault_library(id, revision, cards) VALUES(1,1,?) ON CONFLICT(id) DO NOTHING').bind(serialized).run()
-    : await db.prepare('UPDATE vault_library SET cards=?, revision=revision+1 WHERE id=1 AND revision=?').bind(serialized,revision).run()
+    : await db.prepare('UPDATE vault_library SET cards=?, revision=revision+1 WHERE id=1 AND revision=? AND (json_type(cards)=? OR ?=1)').bind(serialized,revision,'array',players===undefined?0:1).run()
   if (result.meta.changes !== 1) return fail(409, 'The online copy changed. Reload before saving again.')
   return json({revision:revision+1})
 }
@@ -112,6 +135,7 @@ export async function api(req, db, bucket) {
 export default {
   async fetch(req, env) {
     const path = new URL(req.url).pathname
+    if (path.startsWith('/showcase/'))return publicApi(req,env)
     if (path === '/vault-status') return json({ready:!!(env.ACCESS_AUD&&env.ACCESS_ISSUER&&env.OWNER_EMAIL)})
     if (path !== '/cloud' && !path.startsWith('/cloud/')) return env.ASSETS.fetch(req)
     if (!(await authorized(req, env))) return fail(403, 'Owner access required')

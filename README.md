@@ -1,27 +1,27 @@
 # Vault
 
-Open **landing.html** for the local collection picker, or **index.html** for the card dashboard. Sports Cards is active. NASCAR Diecast and Vinyl are previews. The camera buttons set local cover photos.
+[Home](https://collection.sensed.fyi/) · [Sports cards](https://collection.sensed.fyi/cards/) · [Visitor preview](https://collection.sensed.fyi/cards/?showcase)
 
-## Try a card
+## Owner quick start
 
-1. Choose Add card. This switches the fictional demo to your local collection.
-2. For a Maddy Siegrist or Jacy Sheldon card, choose Find PC card. Search the selected checklists by player, season, product, insert or number. Click Source to review the release. Choose an entry to populate the editor.
-3. For any player, type a name and choose a sport. In Product / series try a phrase such as `2024 WNBA Panini Prizm`. Pick a result to fill the series, manufacturer, year and unambiguous league. Arrow keys and Enter select a highlighted option. You can enter custom values.
-4. Choose Base or Insert. Either can be a parallel, rookie, autograph, memorabilia or numbered card. Check the finish against the actual card. Suggestions span seasons and formats. Season matches appear first when documented.
-5. Save card, or choose Save + next in series for a batch. Keep player also carries over the name, team and school. Card number, tags, parallel and photo reset for each copy.
+1. Open Sports Cards and use **Owner sign-in**. The owner dashboard loads the current D1 library. Signed-out visitors get the read-only showcase.
+2. Select **Add card**. Search the Maddy Siegrist and Jacy Sheldon checklists or enter a player manually. The PC match button narrows the list as you enter details.
+3. Choose a sport. In Product / series, try `2024 WNBA Panini Prizm`. Select a result to fill in the product, maker, year and league when unambiguous. Custom text is supported.
+4. Choose Base or Insert. Parallel, RC, autograph, memorabilia and numbered flags are independent. Verify the actual finish and printed number. The product guide combines references from different releases. The PC checklists are curated subsets.
+5. Add the front and back photos if available. Check **Hide from public view** for anything private. Public entries show both photos. Check for visible prices, addresses or other personal information in photos before publishing. The price fields are owner-only.
+6. Save and look for **Saved to cloud ✓**. For batch entry, **Save + next in series** carries over product details. **Keep player** also keeps the player, team and school.
+7. Use **Feature** on a public card to highlight it. Featured front photos can appear on the homepage. The public showcase supports individual share links and filtering by player, sport, PC, team and type.
 
-## Browse and organize
+## Data and privacy
 
-- My cards → Home → Player PC creates a player collection that automatically includes matching names. Removing a custom PC keeps the cards.
-- The Maddy and Jacy binder checklists each track 15 selected entries. A matching finish counts once toward progress regardless of quantity. Matching uses player, sport, league, season, maker, series, number, kind and insert name. Entries with missing or differently formatted fields may need edits to match.
-- Combine sport, Base / Insert and trait filters. A profile shows details and supports editing or adding one copy.
-- The four sport scripts contain product suggestions with reference URLs. This is a curated guide, not a comprehensive year-by-year checklist, photo service or authentication system.
-
-## Local data
-
-Data stays in the current browser on this device. Clearing site data, moving local files or changing origin may make it unavailable. Before moving to a hosted site, use My cards → Home → Backup & export. JSON includes personal card records and front photos. CSV excludes photos. Custom cover images and PC settings are local and excluded from both formats. Import keeps existing records and skips exact copies. Changed quantities import as separate records. Save backups privately.
+- Card edits and custom PC names save to Cloudflare. Other open owner tabs check for changes on focus and every 90 seconds when visible. Close an open editor before refreshing. A stale save is rejected to protect the newer library.
+- Hidden cards and their prices stay out of the public API. Hiding revokes the public card link and photo access on subsequent requests. An identical image also used by a public card remains available. Hiding cannot retract previously downloaded files.
+- Hiding a listing hides all of its copies. Separate public and hidden listings are supported. Removing a custom PC keeps its cards. Custom cover overrides are browser-local.
+- **Account → Backup & export** exports private JSON with both photos or CSV without photos. Both contain price information. Save these files privately. Backups contain records, not custom PC lists, covers or permanent link IDs. Reimporting a deleted card creates a new link.
+- Imports preserve existing cards and skip exact duplicates. Different fields or quantities can create additional listings. Check the public count before confirming or import everything as hidden.
 
 ## Development
 
-Run `npm ci`, `npm test` and `node build.cjs`. The static output is in dist with the picker at / and dashboard at /cards/. The source dashboard remains index.html for compatibility with the original local prototype. Vault is hosted at https://collection.sensed.fyi. See CLOUD.md for owner access setup and deployment.
+Use a current Node release with node:sqlite support (tested on Node 25). Run `npm ci` and `npm test`. The tests build the static files and use simulated browser sessions, in-memory SQLite and test photo storage. No production credentials are needed.
 
+Opening landing.html and index.html via file:// keeps the earlier local prototype and its browser-only data available. Its demo entries are excluded from the hosted build. Existing local data is never published automatically. To move it, export a local JSON backup and import it into the hosted account. See [Cloudflare configuration](CLOUD.md).
