@@ -119,3 +119,26 @@ test('PC shortcuts are distinct, sourced and round-trip through backups',()=>{
   assert.throws(()=>api.parse(api.backup([{...cards[0],qty:-1}])))
   assert.throws(()=>api.parse(api.backup([{...cards[0],image:'https://example.invalid/image.jpg'}])))
 })
+
+test('Cloud dialog handles Access redirects, offline sessions and signed-in owners',async()=>{
+  const code=fs.readFileSync(require.resolve('./cloud.js'),'utf8')
+  for(const [response,expected] of [
+    [{type:'opaqueredirect',status:0},'Owner sign-in'],
+    [{status:302},'Owner sign-in'],
+    [{status:403},'Owner sign-in'],
+    [null,'Check connection'],
+    [{ok:true,status:200,json:async()=>({owner:true})},'Compare copies']
+  ]){
+    const buttons=[],panel={isConnected:true},fields={error:{},cloudClose:{},cloudStatus:{},cloudActions:{replaceChildren(){buttons.length=0},append(b){buttons.push(b)}}}
+    let mode,destination
+    vm.runInNewContext(code+';openCloud()',{
+      box:{querySelector:()=>panel,showModal(){this.open=true}},$:id=>fields[id],
+      document:{createElement:()=>({})},demo:false,location:{protocol:'https:',assign:url=>destination=url},
+      fetch:async(url,opts)=>{mode=opts.redirect;if(!response)throw new TypeError();return response}
+    })
+    await new Promise(resolve=>setImmediate(resolve))
+    assert.equal(mode,'manual')
+    assert.equal(buttons[0].textContent,expected)
+    if(expected==='Owner sign-in'){buttons[0].onclick();assert.equal(destination,'/cloud/login')}
+  }
+})

@@ -28,8 +28,12 @@ function openCloud(){
   }
   async function endpoint(path,options={}){
     const response=await fetch('/cloud/'+path,{
-      cache:'no-store',credentials:'same-origin',redirect:'error',...options
+      cache:'no-store',credentials:'same-origin',redirect:'manual',...options
     })
+    // Access redirects signed-out requests to a different origin. Never forward uploads there.
+    if(response.type==='opaqueredirect'||(response.status>=300&&response.status<400)){
+      throw Object.assign(new Error('Sign-in required'),{status:401})
+    }
     if(!response.ok)throw Object.assign(new Error(),{status:response.status})
     return response.json()
   }
@@ -43,6 +47,7 @@ function openCloud(){
       : upload ? 'Upload could not be confirmed. Check the cloud copy before retrying.'
       : 'Cloud access is unavailable. Your local collection is unchanged.'
     button('Check connection',connect)
+    if(!err.status&&!upload)button('Owner sign-in',()=>location.assign('/cloud/login'))
   }
   async function connect(){
     actions.replaceChildren()
@@ -113,4 +118,3 @@ function openCloud(){
   }
   connect()
 }
-
