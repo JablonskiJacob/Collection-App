@@ -1,0 +1,6 @@
+const fs=require('node:fs')
+fs.mkdirSync('dist/cards',{recursive:true})
+for(const file of ['guide.js','basketball.js','football.js','hockey.js','baseball.js','covers.js','covers.css'])fs.copyFileSync(file,'dist/cards/'+file)
+for(const file of ['covers.js','covers.css'])fs.copyFileSync(file,'dist/'+file)
+fs.writeFileSync('dist/index.html',fs.readFileSync('landing.html','utf8').replace('href="index.html"','href="./cards/"'))
+fs.writeFileSync('dist/cards/index.html',fs.readFileSync('index.html','utf8').replace('href="landing.html"','href="../"'))
