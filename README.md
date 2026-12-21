@@ -1,15 +1,26 @@
 # Roster
 
-Open landing.html for a local preview. Use the camera buttons to customize covers. Open Sports Cards and choose Add card to leave the fictional demo. Records, images and cover overrides stay in browser storage on this device. Clearing site data or switching origins can make them unavailable.
+Open **landing.html** for the local collection picker, or **index.html** for the card dashboard. Sports Cards is active. NASCAR Diecast and Vinyl are previews. The camera buttons set local cover photos.
 
-## Static hosting
+## Try a card
 
-Run node --test tests.cjs and node build.cjs. Serve dist as the Cloudflare static asset directory at collection.sensed.fyi. The entry page is / and the card dashboard is /cards/. Source index.html remains the local card editor for compatibility with the first prototype.
+1. Choose Add card. This switches the fictional demo to your local collection.
+2. For a Maddy Siegrist or Jacy Sheldon card, choose Find PC card. Search the selected checklists by player, season, product, insert or number. Click Source to review the release. Choose an entry to populate the editor.
+3. For any player, type a name and choose a sport. In Product / series try a phrase such as `2024 WNBA Panini Prizm`. Pick a result to fill the series, manufacturer, year and unambiguous league. Arrow keys and Enter select a highlighted option. You can enter custom values.
+4. Choose Base or Insert. Either can be a parallel, rookie, autograph, memorabilia or numbered card. Check the finish against the actual card. Suggestions span seasons and formats. Season matches appear first when documented.
+5. Save card, or choose Save + next in series for a batch. Keep player also carries over the name, team and school. Card number, tags, parallel and photo reset for each copy.
 
-## Product guide
+## Browse and organize
 
-Choose a sport and optionally enter a league, then pick a manufacturer and product. The guide offers example inserts and parallels across releases. Check the linked reference before relying on a particular year. Custom entries contribute to future suggestions. Save + next in series carries sport, league, year, maker and product forward.
+- My cards → Home → Player PC creates a player collection that automatically includes matching names. Removing a custom PC keeps the cards.
+- The Maddy and Jacy binder checklists each track 15 selected entries. A matching finish counts once toward progress regardless of quantity. Matching uses player, sport, league, season, maker, series, number, kind and insert name. Entries with missing or differently formatted fields may need edits to match.
+- Combine sport, Base / Insert and trait filters. A profile shows details and supports editing or adding one copy.
+- The four sport scripts contain product suggestions with reference URLs. This is a curated guide, not a comprehensive year-by-year checklist, photo service or authentication system.
 
-The four sport scripts contain the suggestions and reference URLs. They are not a complete checklist or image service. All sample records are fictional.
+## Local data
 
-See CLOUD.md for the proposed owner login and public gallery. Neither is active.
+Data stays in the current browser on this device. Clearing site data, moving local files or changing origin may make it unavailable. Before moving to a hosted site, use My cards → Home → Backup & export. JSON includes personal card records and front photos. CSV excludes photos. Custom cover images and PC settings are local and excluded from both formats. Import keeps existing records and skips exact copies. Changed quantities import as separate records. Save backups privately.
+
+## Development
+
+Run `node --test tests.cjs` and `node build.cjs`. The static output is in dist with the picker at / and dashboard at /cards/. The source dashboard remains index.html for compatibility with the original local prototype. See CLOUD.md for future deployment options. No hosting or authentication is enabled.

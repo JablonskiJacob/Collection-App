@@ -2,7 +2,7 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 const assert = require('node:assert/strict')
 const {test} = require('node:test')
-const source = fs.readFileSync(require.resolve('./index.html'), 'utf8').split('<script>')[1].split('</script>')[0]
+const source = fs.readFileSync(require.resolve('./index.html'), 'utf8').split('<script>')[1].split('</script>')[0]+'\n'+fs.readFileSync(require.resolve('./browse.js'),'utf8')
 
 function fixture() {
   const fields = Object.fromEntries(['q','s','t','results'].map(id => [id,{value:'',selectedIndex:0}]))
@@ -69,4 +69,53 @@ test('Variant changes do not silently merge copies',()=>{
   const card={player:'Maddy Siegrist',league:'WNBA',year:'2024',maker:'Panini',product:'Prizm',number:'20'}
   assert.ok(same(card,{...card,player:' maddy siegrist ',qty:2}))
   for(const k of ['maker','league','insert','parallel','year','number'])assert.ok(!same(card,{...card,[k]:'changed'}))
+})
+test('Independent flags survive Base and Insert classification',()=>{
+  const classify=vm.runInContext('classify',guideContext)
+  const same=vm.runInContext('sameCard',guideContext)
+  for(const kind of ['Base','Insert']){
+    for(const variant of [true,false]){
+      const card={kind,insert:'Fireworks',parallel:'Silver',variant}
+      classify(card,{has:()=>variant,getAll:()=>['Autograph','Rookie']})
+      assert.equal(card.tags.includes('Insert'),kind==='Insert')
+      assert.equal(card.tags.includes('Parallel'),variant)
+      assert.equal(card.insert,kind==='Insert'?'Fireworks':'')
+      assert.equal(card.parallel,variant?'Silver':'')
+      assert.ok(!same(card,{...card,tags:card.tags.filter(t=>t!=='Autograph')}))
+      assert.ok(same(card,{...card,tags:card.tags.slice().reverse()}))
+    }
+  }
+  assert.equal(vm.runInContext("kindOf({tags:['Insert']})",guideContext),'Insert')
+  assert.equal(vm.runInContext("kindOf({tags:['Rookie']})",guideContext),'Base')
+})
+test('All four sports expose a season-matched product and the correct league',()=>{
+  const rows=vm.runInContext('productRows',guideContext)
+  for(const [sport,league] of [['Basketball','WNBA'],['Football','NFL'],['Baseball','MLB'],['Hockey','PWHL']]){
+    const list=rows({sport,league,year:'2024'},[]).filter(r=>r.leagueMatch)
+    assert.ok(list.length)
+    assert.ok(list[0].seasonMatch)
+    assert.ok(list.every(r=>r.leagues.includes(league)))
+  }
+})
+test('Search accepts out-of-order terms and stacks traits',()=>{
+  const show=fixture()
+  assert.match(show("$('q').value='RC Maddy';traits.add('Duplicates')"),/Maddy/)
+  assert.doesNotMatch(show("traits.add('Autograph')"),/Maddy/)
+})
+test('PC shortcuts are distinct, sourced and round-trip through backups',()=>{
+  for(const name of ['maddy','jacy','backup'])vm.runInContext(fs.readFileSync(require.resolve('./'+name+'.js'),'utf8'),guideContext)
+  vm.runInContext('const sports=["Basketball"],types=["Insert","Autograph","Memorabilia","Rookie","Parallel","Numbered"]',guideContext)
+  const records=vm.runInContext('[...maddyCards,...jacyCards]',guideContext)
+  const api=vm.runInContext('rosterBackup',guideContext)
+  assert.equal(records.length,30)
+  assert.equal(new Set(records.map(c=>[c.player,c.year,c.product,c.number,c.insert].join('|'))).size,30)
+  const cards=records.map(({source,...card})=>{
+    assert.equal(new URL(source).protocol,'https:')
+    return {...card,qty:1}
+  })
+  const restored=api.parse(api.backup(cards))
+  assert.equal(api.additions(cards,restored).length,0)
+  assert.equal(api.additions(cards.slice(1),restored).length,1)
+  assert.throws(()=>api.parse(api.backup([{...cards[0],qty:-1}])))
+  assert.throws(()=>api.parse(api.backup([{...cards[0],image:'https://example.invalid/image.jpg'}])))
 })
