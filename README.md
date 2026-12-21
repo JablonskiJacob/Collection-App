@@ -1,4 +1,4 @@
-# Roster
+# Vault
 
 Open **landing.html** for the local collection picker, or **index.html** for the card dashboard. Sports Cards is active. NASCAR Diecast and Vinyl are previews. The camera buttons set local cover photos.
 
@@ -23,4 +23,5 @@ Data stays in the current browser on this device. Clearing site data, moving loc
 
 ## Development
 
-Run `node --test tests.cjs` and `node build.cjs`. The static output is in dist with the picker at / and dashboard at /cards/. The source dashboard remains index.html for compatibility with the original local prototype. See CLOUD.md for future deployment options. No hosting or authentication is enabled.
+Run `npm ci`, `npm test` and `node build.cjs`. The static output is in dist with the picker at / and dashboard at /cards/. The source dashboard remains index.html for compatibility with the original local prototype. Vault is hosted at https://collection.sensed.fyi. See CLOUD.md for owner access setup and deployment.
+

@@ -21,8 +21,8 @@ const rosterBackup = (() => {
   }
   function parse(raw){
     let backup
-    try{backup=JSON.parse(raw)}catch{throw Error('Could not read JSON. Choose a Roster backup.')}
-    if(backup?.format!=='roster.cards'||backup.version!==1||!Array.isArray(backup.cards))throw Error('Choose a version 1 Roster card backup.')
+    try{backup=JSON.parse(raw)}catch{throw Error('Could not read JSON. Choose a Vault backup.')}
+    if(backup?.format!=='roster.cards'||backup.version!==1||!Array.isArray(backup.cards))throw Error('Choose a version 1 Vault card backup.')
     return backup.cards.map(validate)
   }
   function backup(cards){
@@ -67,7 +67,7 @@ function openBackup(){
     <div class=row><button id=getJson class=primary>Save JSON</button><button id=getCsv>Export CSV</button></div>
   </section>
   <section class=panel style="margin-top:14px">
-    <b>Import a Roster backup</b>
+    <b>Import a Vault backup</b>
     <p>Existing records stay intact. Exact matches are skipped. Changed records, including different quantities, are added separately.</p>
     <label>Choose JSON file<input id=readBackup type=file accept=".json,application/json"></label>
     <p id=backupPreview role=status></p>
@@ -81,7 +81,7 @@ function openBackup(){
       const blob=new Blob([json?rosterBackup.backup(snapshot):rosterBackup.csv(snapshot)],{type:json?'application/json':'text/csv;charset=utf-8'})
       const link=document.createElement('a')
       link.href=URL.createObjectURL(blob)
-      link.download='roster-cards-'+new Date().toISOString().slice(0,10)+'.'+ext
+      link.download='vault-cards-'+new Date().toISOString().slice(0,10)+'.'+ext
       link.click()
       setTimeout(()=>URL.revokeObjectURL(link.href),60000)
     }catch{issue.textContent='This browser could not prepare the download. Check available memory.'}

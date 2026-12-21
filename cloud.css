@@ -1,0 +1,14 @@
+.cloud-panel #cloudStatus {
+  padding:16px;
+  margin:18px 0;
+  background:#111417;
+  border:1px solid var(--line);
+  border-radius:12px;
+  line-height:1.7;
+  white-space:pre-line;
+  font-variant-numeric:tabular-nums;
+}
+.cloud-panel #error {color:#ffc28d}
+.cloud-panel #error:empty,.cloud-panel #cloudActions:empty {display:none}
+.cloud-panel #cloudActions button {flex:1 1 170px}
+.cloud-panel p {line-height:1.5}

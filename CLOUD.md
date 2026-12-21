@@ -1,25 +1,15 @@
-# Roster on Cloudflare
+# Vault on Cloudflare
 
-This is a rollout plan. The prototype keeps cards in the current browser. There is no hosted database, owner login or public gallery yet.
+Worker sensed-vault serves collection.sensed.fyi and binds D1 sensed-vault as DB. Static assets are public. The signed-out site uses sample cards and browser-local data. There is no public gallery of owner records.
 
-## Decisions before deployment
+## Owner setup
 
-- Which existing Sensed site should we use as the login reference? A repository link or the relevant configuration with secrets removed will help identify whether it uses Cloudflare Access or an application session.
-- Which existing identity should have owner access? Configure it privately during setup. Never commit credentials or tokens.
-- Should visitors see selected cards or entire PCs? Start with individual cards marked public. Keep new additions private until explicitly shared.
+Create a separate Cloudflare Access self-hosted application for collection.sensed.fyi/cloud/* with an allow policy restricted to the owner email. Keep the rest of the domain public. Use the existing Sensed identity provider. Do not reuse another application's audience.
 
-## Proposed routes and storage
+Configure the Worker secrets with Wrangler secret put for ACCESS_ISSUER (the https team URL), ACCESS_AUD (the Vault application audience), and OWNER_EMAIL. Keep secrets out of source control. Until configured, the Cloud button stays hidden and library access fails closed.
 
-Use one Worker at `collection.sensed.fyi`. Serve the landing page at `/`, the public gallery at `/cards` and the owner workspace at `/manage`. Reserve `/diecast` for later.
+Verify the owner can sign in, compare the local and remote library and explicitly upload a small test snapshot. Verify a signed-out browser cannot read /cloud/library. The D1 table is created on first authorized library access. Updates require a matching revision. Manual snapshots have a 1,990,000-byte request limit including photos. R2 is not enabled. Back up local data before moving between origins.
 
-- Protect `/manage/*` and `/api/owner/*` including their base paths. Validate the existing login and check owner identity on every private request, including photo reads. Reject cross-origin writes and disable caching for private responses.
-- Store card records and quantities in D1. Link players to schools so adding a school once updates all matching cards. Count each record once across overlapping PCs and teams.
-- Keep photos in a private R2 bucket. Serve public thumbnails through the Worker after checking publication status. Strip image metadata before sharing.
-- Make `/api/public/*` read-only. Return only published card details and approved images. Exclude notes, prices, storage locations and account information. Compute public totals from published records only.
+## Deploy
 
-## Rollout checks
-
-1. Confirm the login pattern and review usage limits and billing requirements before enabling services. Start without hosted photos if storage requires an unwanted commitment.
-2. Test in a preview environment with fictional records. Verify anonymous and non-owner requests cannot read private data or change cards. Unpublish a card and verify its direct photo URL stops working.
-3. Export the local collection, including photos, from the original browser. Test a repeatable import that skips demo cards and avoids duplicate quantities. Compare unique cards, total copies and images before switching to hosted storage.
-4. Connect the subdomain after the owner flow and backup restore pass. Review the gallery signed out before sharing it.
+Use npm ci, npm test and npm run deploy. Only dist is published as static assets. The worker and custom domain are configured in wrangler.toml.

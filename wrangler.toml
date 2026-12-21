@@ -1,0 +1,14 @@
+name = "sensed-vault"
+main = "worker.mjs"
+compatibility_date = "2026-06-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "collection.sensed.fyi", custom_domain = true }]
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/cloud/*", "/cloud"]
+[[d1_databases]]
+binding = "DB"
+database_name = "sensed-vault"
+database_id = "b4e62d4d-e2cf-48ae-837f-2ccac5abf1ad"
