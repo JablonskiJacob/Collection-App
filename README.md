@@ -5,7 +5,7 @@
 ## Owner quick start
 
 1. Open Sports Cards and use **Owner sign-in**. The owner dashboard loads the current D1 library. Signed-out visitors get the read-only showcase.
-2. Select **Add card**. Search the Maddy Siegrist and Jacy Sheldon checklists or enter a player manually. The PC match button narrows the list as you enter details.
+2. Select **Add card**. Search the Maddy Siegrist and Jacy Sheldon checklists with **Card lookup** or enter a player manually. The PC match button narrows the list as you enter details.
 3. Choose a sport. In Product / series, try `2024 WNBA Panini Prizm`. Select a result to fill in the product, maker, year and league when unambiguous. Custom text is supported.
 4. Choose Base or Insert. Parallel, RC, autograph, memorabilia and numbered flags are independent. Verify the actual finish and printed number. The product guide combines references from different releases. The PC checklists are curated subsets.
 5. Add the front and back photos if available. Check **Hide from public view** for anything private. Public entries show both photos. Check for visible prices, addresses or other personal information in photos before publishing. The price fields are owner-only.

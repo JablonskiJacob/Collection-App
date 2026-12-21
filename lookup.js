@@ -20,8 +20,8 @@ function lookupCard(form,player){
   let filtered=matches.length>0
   const lookup=document.createElement('dialog')
   lookup.className='lookup-dialog'
-  lookup.innerHTML=`<div class=row><h2>${player?esc(player):'Find a PC card'}</h2><button class=end type=button aria-label="Close">×</button></div>
-    <p>Selected checklist entries. Pick a card to fill the form, then check the finish and flags on your copy.</p>
+  lookup.innerHTML=`<div class=row><h2>${player?esc(player):'Card lookup'}</h2><button class=end type=button aria-label="Close">×</button></div>
+    <p>Search selected Maddy Siegrist and Jacy Sheldon cards by year, series or card number. Pick one to fill in the form.</p>
     <div class=row><input type=search aria-label="Search PC checklist" placeholder="Player, season, series or card number"><select aria-label="Ownership"><option>All cards</option><option>Missing</option><option>Owned</option></select></div>
     <div class="match-switch"></div><div class="matches"></div>`
   document.body.append(lookup)

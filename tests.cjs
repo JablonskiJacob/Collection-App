@@ -2,7 +2,7 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 const assert = require('node:assert/strict')
 const {test} = require('node:test')
-const source = fs.readFileSync(require.resolve('./index.html'), 'utf8').split('<script>')[1].split('</script>')[0]+'\n'+fs.readFileSync(require.resolve('./browse.js'),'utf8')
+const source = fs.readFileSync(require.resolve('./basketball.js'),'utf8')+'\n'+fs.readFileSync(require.resolve('./index.html'), 'utf8').split('<script>')[1].split('</script>')[0]+'\n'+fs.readFileSync(require.resolve('./browse.js'),'utf8')
 
 function fixture() {
   const fields = Object.fromEntries(['q','s','t','results'].map(id => [id,{value:'',selectedIndex:0}]))

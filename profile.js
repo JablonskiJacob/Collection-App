@@ -14,7 +14,7 @@ function viewCard(i) {
   const rows = [
     ['Visibility',demo?'':card.hidden?'Private':'Public'],
     ['Insert',kind === 'Insert' ? card.insert : ''],
-    ['Parallel',card.parallel],
+    ['Parallel',parallelLabel(card)],
     ['Card number',card.number],
     ['Team',card.team],
     ['College',card.school],

@@ -269,7 +269,7 @@ test('PC shortcuts narrow by card number without changing privacy or parallel',a
   el.variant.click()
   el.parallel.value='Silver'
   el.number.dispatchEvent(new w.Event('input',{bubbles:true}))
-  assert.equal($('#lookup').textContent,'1 PC match')
+  assert.equal($('#lookup').textContent,'1 card match')
   $('#lookup').click()
   $('.matches button').click()
   assert.equal(el.school.value,'Villanova')
@@ -277,4 +277,37 @@ test('PC shortcuts narrow by card number without changing privacy or parallel',a
   assert.equal(el.parallel.value,'Silver')
   assert.equal(el.number.value,'135')
   assert.equal(el.tags[0].checked,true)
+})
+test('Maddy #94 supports /499, shared print runs, and unnumbered finishes',async t=>{
+ const {w,$,d,wait}=await load(t,database(t))
+ $('#add').click()
+ const el=$('#entry').elements
+ el.player.value='Maddy Siegrist'
+ el.year.value='2024'
+ el.product.value='Prizm'
+ el.number.value='94'
+ $('#lookup').click()
+ $('.matches button').click()
+ el.variant.click()
+ el.parallel.getBoundingClientRect=()=>({top:200,bottom:240,width:180,left:40})
+ $('.body').getBoundingClientRect=()=>({top:0,bottom:650,width:520,left:0,right:520})
+ function search(term){
+   el.parallel.value=term
+   el.parallel.dispatchEvent(new w.Event('input',{bubbles:true}))
+   return Array.from(d.querySelectorAll('#options [role=option]'),n=>n.textContent)
+ }
+ assert.equal(search('/299').length,2)
+ assert.equal(search('499').length,1)
+ assert.match(search('/499')[0],/Pulsar/)
+ $('#options [role=option]').click()
+ assert.equal(el.parallel.value,'Pulsar')
+ assert.ok($('[value=Numbered]').checked)
+ assert.match($('#summary').textContent,/Pulsar \/499/)
+ search('Silver');$('#options [role=option]').click()
+ assert.ok(!$('[value=Numbered]').checked)
+ search('21/499');$('#options [role=option]').click()
+ $('#entry .primary').click()
+ await wait(()=>$('.tile'))
+ $('.tile').click()
+ assert.match($('#box').textContent,/Pulsar \/499/)
 })

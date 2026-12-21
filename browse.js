@@ -85,7 +85,7 @@ function filterCard(c){
   for(const t of traits){
     if(t==='Hidden'?!c.hidden:t==='Public'?c.hidden:t==='Featured'?!c.featured:t==='Duplicates'?c.qty<2:t==='With photo'?!c.image:!c.tags.includes(t))return false
   }
-  const search=norm([c.player,c.team,c.school,c.league,c.sport,c.maker,c.product,c.insert,c.parallel,c.year,'#'+c.number,...c.tags,c.tags.includes('Rookie')?'RC':'',c.tags.includes('Autograph')?'Auto':'',c.tags.includes('Insert')?'':'Base'].join(' '))
+  const search=norm([c.player,c.team,c.school,c.league,c.sport,c.maker,c.product,c.insert,parallelLabel(c),c.year,'#'+c.number,...c.tags,c.tags.includes('Rookie')?'RC':'',c.tags.includes('Autograph')?'Auto':'',c.tags.includes('Insert')?'':'Base'].join(' '))
   return norm($('q').value).split(/\s+/).every(word=>search.includes(word))
 }
 function orderCards(cards){

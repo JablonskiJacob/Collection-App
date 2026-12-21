@@ -35,6 +35,10 @@ function guide(form,card,adding){
   const menu=$('options')
   const controls=Array.from(form.querySelectorAll('[role=combobox]'))
   let active,index,choices=[]
+  const numbered=form.querySelector('[value="Numbered"]')
+  let autoNumbered=false
+  numbered.onchange=()=>{autoNumbered=false}
+  const release=()=>({...values(),kind:el.kind.value,parallel:el.parallel.value,tags:Array.from(form.querySelectorAll('[name=tags]:checked'),x=>x.value)})
   function suggestions(key,broad=false){
     const all=rows(), available=all.filter(r=>r.leagueMatch&&r.makerMatch)
     const used=mine.filter(c=>c.sport===el.sport.value).map(c=>c[key])
@@ -64,7 +68,12 @@ function guide(form,card,adding){
         const source=matching()
         const field=key==='insert'?'inserts':'parallels'
         const priority=new Set(source.filter(r=>r.seasonMatch).flatMap(r=>r[field]).map(norm))
-        return unique(source.flatMap(r=>r[field])).map(value=>({value,detail:priority.size&&!priority.has(norm(value))?'Other seasons':''}))
+        const runs=key==='parallel'?baseRuns(release()):{}
+        const numberedNames=new Map(Object.entries(runs).map(([name,n])=>[norm(name),runLabel(n)]))
+        return unique([...source.flatMap(r=>r[field]),...Object.keys(runs)]).map(value=>({
+          value,run:numberedNames.get(norm(value)),detail:!numberedNames.has(norm(value))&&priority.size&&!priority.has(norm(value))?'Other seasons':''
+        })).sort((a,b)=>Number(!!b.run)-Number(!!a.run))
+
       }
     }
     return unique(list).map(value=>({value}))
@@ -115,9 +124,17 @@ function guide(form,card,adding){
     const year=input.name==='product'?term.match(/\b(?:19|20)\d{2}(?:[-–/]\d{2,4})?\b/)?.[0]:''
     const query=year?term.replace(year,'').trim():term
     choices=suggestions(input.name,!!query).filter(o=>query.split(/\s+/).every(t=>{
-      const text=norm(o.value+' '+(o.detail||''))
+      if(input.name==='parallel'&&/^(?:\d*\/)?\d+$/.test(t)){
+        const n=t.split('/').pop()
+        return !!o.run&&o.run.split('/').pop().startsWith(n)
+      }
+      const text=norm(o.value+' '+(o.detail||'')+' '+(o.run||''))
       return ['nba','wnba','nhl','pwhl','ncaa','nfl','mlb'].includes(t)?text.split(/\s+/).includes(t):text.includes(t)
     }))
+    if(input.name==='parallel'&&/^(?:\d*\/)?\d+$/.test(query)){
+      const exact=choices.filter(o=>o.run.split('/').pop()===query.split('/').pop())
+      if(exact.length)choices=exact
+    }
     if(query&&input.name==='product'){
       const rank=o=>norm(o.value)===query?0:norm(o.value).startsWith(query)?1:2
       choices.sort((a,b)=>rank(a)-rank(b))
@@ -129,13 +146,13 @@ function guide(form,card,adding){
     index=-1
     input.setAttribute('aria-expanded','true')
     input.removeAttribute('aria-activedescendant')
-    menu.innerHTML=choices.map((o,i)=>`<div role=option id="choice${i}" data-i="${i}" aria-selected="false">${esc(o.value)}${o.detail?'<small>'+esc(o.detail)+'</small>':''}</div>`).join('')
+    menu.innerHTML=choices.map((o,i)=>`<div role=option id="choice${i}" data-i="${i}" aria-selected="false">${o.run?'<b class=run>'+esc(o.run)+'</b>':''}${esc(o.value)}${o.detail?'<small>'+esc(o.detail)+'</small>':''}</div>`).join('')
     menu.hidden=false;menu.scrollTop=0;position()
   }
   function refresh(){
     if(adding){
       const matches=suggestedEntries(el)
-      $('lookup').textContent=matches.length?(matches.length===1?'1 PC match':matches.length+' PC matches'):'Find PC card'
+      $('lookup').textContent=matches.length?(matches.length===1?'1 card match':matches.length+' card matches'):'Card lookup'
     }
     el.featureCard.disabled=el.privateCard.checked
     if(el.privateCard.checked)el.featureCard.checked=false
@@ -143,12 +160,17 @@ function guide(form,card,adding){
     el.insert.disabled=!insert
     el.insert.placeholder=insert?'Find or type':'Base set'
     el.parallel.disabled=!el.variant.checked
-    el.parallel.placeholder=el.variant.checked?'Find or type':'Standard'
+    el.parallel.placeholder=el.variant.checked?'Name or /499':'Standard'
+    const current=release()
+    const label=parallelLabel(current)
+    if(autoNumbered&&(!el.variant.checked||label===current.parallel)){
+      numbered.checked=false;autoNumbered=false
+    }
     const ref=matching().find(r=>r.source)
     const source=ref?.source
     $('reference').innerHTML='Suggestions span seasons.'+(source?' <a href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">Checklist '+esc(ref.seasons?.[0]||'')+' ↗</a>':'')
     const tags=Array.from(form.querySelectorAll('[name=tags]:checked'),v=>v.value==='Rookie'?'RC':v.value)
-    $('summary').textContent=[insert?(el.insert.value||'Insert'):'Base',el.variant.checked?(el.parallel.value||'Parallel'):'',...tags].filter(Boolean).join(' · ')
+    $('summary').textContent=[insert?(el.insert.value||'Insert'):'Base',el.variant.checked?(label||'Parallel'):'',...tags].filter(Boolean).join(' · ')
   }
   let autoTeam='',autoSchool=''
   let lastSeries=values()
@@ -193,6 +215,7 @@ function guide(form,card,adding){
   function pick(i){
     const field=active,o=choices[i]
     field.value=o.value
+    if(field===el.parallel&&o.run&&!numbered.checked){numbered.checked=true;autoNumbered=true}
     if(o.year)el.year.value=o.year
     close();commit(field,o.row)
   }
@@ -208,7 +231,7 @@ function guide(form,card,adding){
       if(e.key==='Escape'&&active){e.preventDefault();close();return}
       if(e.key==='Tab'&&active&&index>=0){pick(index);return}
       if(e.key==='Enter'&&!active){e.preventDefault();commit(input);return}
-      if(e.key==='Enter'&&active){e.preventDefault();if(index>=0)pick(index);else{close();commit(input)}return}
+      if(e.key==='Enter'&&active){e.preventDefault();if(index>=0)pick(index);else if(input===el.parallel&&choices.length===1&&choices[0].run)pick(0);else{close();commit(input)}return}
       if(!['ArrowUp','ArrowDown'].includes(e.key))return
       e.preventDefault()
       if(!active)open(input)
@@ -259,7 +282,7 @@ function editorMarkup(c,adding){
   const variant=c.tags.includes('Parallel')||norm(c.parallel)&&norm(c.parallel)!=='base'
   return `<form id=entry>
     <div class="row top"><h2>${adding?'Add card':'Edit card'}</h2>
-    ${adding?'<button type=button id=lookup>Find PC card</button>':''}
+    ${adding?'<button type=button id=lookup>Card lookup</button>':''}
     <button type=button class=end onclick="box.close()" aria-label=Close>×</button></div>
     <div class=body>
       <section><h3>Player &amp; team</h3><div class=fields>

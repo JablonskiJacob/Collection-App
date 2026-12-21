@@ -85,7 +85,7 @@ function renderShowcase(cards){
     results=cards.filter(c=>{
       if(group && (group==='Featured'?c.featured!==true:!matches(c,group)))return false
       if(player.value&&player.value!==c.player||sport.value&&sport.value!==c.sport||type.value&&!badges(c).includes(type.value))return false
-      const searchable=norm([c.player,c.team,c.school,c.sport,c.league,c.year,c.maker,c.product,'#'+(c.number||''),c.insert,c.parallel,...badges(c),c.tags.includes('Rookie')?'RC':''].join(' '))
+      const searchable=norm([c.player,c.team,c.school,c.sport,c.league,c.year,c.maker,c.product,'#'+(c.number||''),c.insert,parallelLabel(c),...badges(c),c.tags.includes('Rookie')?'RC':''].join(' '))
       return words.every(word=>searchable.includes(word))
     })
     $('scHeading').textContent=group||player.value||'All cards'
@@ -97,7 +97,7 @@ function renderShowcase(cards){
       <button class="sc-card" data-card="${i}">
         <div class="sc-front">${front(c)}${c.featured===true?'<span aria-label="Featured">★</span>':''}</div>
         <b>${esc(c.player)}</b><small>${title(c)}</small>
-        <small>${line([c.insert||kind(c),c.parallel,c.tags.includes('Rookie')?'RC':'',c.tags.includes('Autograph')?'Auto':''])}</small>
+        <small>${line([c.insert||kind(c),parallelLabel(c),c.tags.includes('Rookie')?'RC':'',c.tags.includes('Autograph')?'Auto':''])}</small>
       </button>`).join(''):'<h2>No matching cards</h2><p>Try another search or clear the filters.</p>'
   }
   function filter(){shown=36;draw()}
@@ -130,7 +130,7 @@ function renderShowcase(cards){
       <small>${line([c.sport,c.league,c.team,c.school])}</small>
       <h2>${esc(c.player)}</h2><p>${title(c)}</p>
       <div class="sc-badges">${badges(c).map(t=>`<span>${esc(t)}</span>`).join('')}</div>
-      <p>${line([c.insert,c.parallel])}</p>
+      <p>${line([c.insert,parallelLabel(c)])}</p>
       <button id="scBrowse">View all cards by player →</button>
       <div id="scShareCard" class="sc-share" hidden></div>
     </article>`
@@ -156,7 +156,7 @@ function renderShowcase(cards){
       <div class="sc-caption" aria-live="polite">
         <span class="tag">${c.featured===true?'★ Featured card':'In the collection'}</span>
         <h1>${esc(c.player)}</h1>
-        <p>${title(c)}</p><small>${line([c.insert||kind(c),c.parallel,c.team])}</small>
+        <p>${title(c)}</p><small>${line([c.insert||kind(c),parallelLabel(c),c.team])}</small>
         <div class="sc-links"><button class="primary" id="scOpen">View card</button>
         <button id="scByPlayer">Explore player →</button></div>
       </div>

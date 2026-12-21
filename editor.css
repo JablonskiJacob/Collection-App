@@ -131,3 +131,4 @@
 .match-switch button{padding:6px 12px;margin-top:8px;font-size:13px;color:var(--accent)}
 .lookup-dialog .matches{min-height:0}
 #entry #lookup{white-space:nowrap}
+#options .run{float:right;color:var(--accent);font-variant-numeric:tabular-nums;margin-left:10px}

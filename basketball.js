@@ -48,3 +48,27 @@ globalThis.basketballCatalog.push({
   inserts:['WNBA Champions Signatures'],parallels:['Silver','Gold','Holo Silver','Holo Gold','Platinum'],
   source:'https://www.checklistinsider.com/2025-panini-impeccable-wnba-basketball'
 })
+
+// WNBA base parallels only. The corresponding catalog rows link to their release checklists.
+const wnbaBaseRuns={
+  '2024 prizm':{"Pulsar":499,"Red":299,"Red Pulsar":299,"Blue":199,"Blue Pulsar":199,"Purple":149,"Orange":99,"Premium Box Set":99,"Pink Velocity":79,"Teal":49,"Black Velocity":39,"White Ice":35,"Green Pulsar":25,"Mojo":25,"Cherry Blossom FOTL":20,"Gold":10,"Gold Ice":10,"Black Gold":5,"Lotus Flower FOTL":3,"Mosaic":3,"Black Finite":1,"Gold Vinyl":1},
+  '2024 select':{"Red & Blue":399,"Purple Ice":149,"Red":149,"Light Blue Disco":125,"Pink & Purple":99,"White":99,"Neon Green":75,"Bronze Checker":49,"Tie-Dye":25,"Gold Flash":10,"Gold Ice":10,"Gold":10,"Black Gold":5,"Pink Shimmer FOTL":3,"Black Finite":1,"Gold Vinyl":1},
+  '2025 select':{"Red & Blue":399,"Green & Blue":349,"Red Flash":349,"Red Ice":299,"Blue Scope":199,"Pink Camo":175,"Purple Flash":149,"Purple Ice":149,"Red":149,"Light Blue Disco":125,"Orange & Purple":99,"Pink & Purple":99,"White":99,"Neon Green":75,"Bronze Checker":49,"Tie-Dye":25,"Gold Flash":10,"Gold Ice":10,"Gold":10,"Blue Shimmer FOTL":7,"Black Gold":5,"Pink Shimmer FOTL":3,"Black Finite":1,"Gold Vinyl":1},
+  '2025 prizm':{"Red":299,"Red Pulsar":299,"Red Seismic":249,"Lime Green":225,"Blue":199,"Blue Pulsar":199,"Red Pandora":199,"Pink":175,"Purple Seismic":175,"Purple":149,"Carolina Blue":125,"Orange":99,"Premium Box Set":99,"Pink Velocity":79,"Red Power":75,"Purple Velocity":59,"Teal":49,"Teal Seismic":49,"Black Velocity":39,"White Ice":35,"Green Pulsar":25,"Mojo":25,"Cherry Blossom FOTL":20,"Gold":10,"Gold Ice":10,"Gold Seismic":10,"Gold WNBA Logo":10,"Black Gold":5,"Lotus Flower FOTL":3,"Mosaic":3,"Black Finite":1,"Gold Vinyl":1},
+  '2025 donruss':{"Red Lava":399,"Red Shimmer":399,"Red Holo":299,"Orange Laser":199,"Orange Lava":199,"Teal Laser":125,"Purple Laser":99,"Purple Lava":99,"Purple Shimmer":99,"Light Blue Lava":75,"Blue Laser":49,"Blue Shimmer":49,"Artist Proof":25,"Pink Laser":25,"Pink Shimmer":25,"Holo Team Logo":13,"Gold Shimmer":10,"Black Gold Laser":5,"Yellow Lava":5,"Black Holo Press Proof":1,"Black Shimmer":1,"Holo Black Laser":1},
+  '2024 origins':{"Red":99,"Blue":75,"Teal":49,"Purple":25,"Gold":10,"Black":1},
+  '2023 prizm':{"Red":199,"Blue":175,"Purple":149,"Orange":99,"Premium Box Set":99,"Teal":49,"Green Pulsar":25,"Mojo":25,"Gold":10,"Black Gold":5,"Mosaic":3,"Gold Vinyl":1},
+  '2023 origins':{"Blue":75,"Teal":35,"Gold":10,"Black":1},
+  '2025 impeccable':{"Silver":40,"Gold":25,"Holo Silver":15,"Holo Gold":10,"Platinum":1}
+}
+function baseRuns(c){
+  const clean=value=>String(value||'').toLowerCase().trim()
+  if(clean(c.sport)!=='basketball'||clean(c.league)!=='wnba'||(clean(c.maker)&&clean(c.maker)!=='panini')||
+     c.kind==='Insert'||c.tags?.some(t=>['Insert','Autograph','Memorabilia'].includes(t)))return {}
+  return wnbaBaseRuns[clean(c.year)+' '+clean(c.product)]||{}
+}
+function runLabel(n){return n===1?'1/1':n?'/'+n:''}
+function parallelLabel(card){
+  const match=Object.entries(baseRuns(card)).find(([k])=>k.toLowerCase()===card.parallel?.trim().toLowerCase())
+  return match?card.parallel+' '+runLabel(match[1]):card.parallel
+}
