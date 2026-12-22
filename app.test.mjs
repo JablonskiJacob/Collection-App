@@ -359,3 +359,23 @@ test('Camera crop maps a trapezoid to a standard card without drawing guides int
  assert.deepEqual([0,4,34,30].map(i=>result.data[4*i]),[13,19,108,100])
  assert.equal(result.data[4*17+1],0)
 })
+
+test('Scan finds a tilted inner card, ignores a larger case and declines a blank frame',()=>{
+ const {detectCard,enhanceCard}=new Function(readFileSync('dist/camera/scan.js','utf8')+';return {detectCard,enhanceCard}')()
+ const frame={width:300,height:420,data:new Uint8ClampedArray(300*420*4)}
+ assert.equal(detectCard(frame),null)
+ for(let y=0;y<420;y++)for(let x=0;x<300;x++){
+   const card=x>=50+(y-210)*.04&&x<=250-(y-210)*.04&&y>=70&&y<=350
+   const outer=x>=24&&x<=276&&y>=42&&y<=378
+   const v=card?208:outer?88:16
+   frame.data.set([v,v,v,255],(y*300+x)*4)
+ }
+ const p=detectCard(frame)
+ assert.ok(p)
+ for(const [i,[x,y]] of [[44,70],[256,70],[244,350],[56,350]].entries()){
+   assert.ok(Math.abs(p[i][0]*300-x)<4&&Math.abs(p[i][1]*420-y)<4,JSON.stringify(p))
+ }
+ enhanceCard(frame)
+ assert.equal(frame.data[3],255)
+ assert.equal(frame.data[0],frame.data[1])
+})

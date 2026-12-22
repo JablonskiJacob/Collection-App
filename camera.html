@@ -22,8 +22,9 @@ canvas.adjust{touch-action:none;cursor:crosshair}
 <label class=take>Take photo<input hidden type=file capture=environment accept="image/*"></label>
 <label class=take style="background:#252a2d;color:white">Choose from library<input hidden type=file accept="image/*"></label>
 <section hidden id=review>
-<p id=help>Drag the four dots to the card corners inside the case. Preview to straighten.</p>
+<p id=help>Tap each card corner to move the nearest dot. Tap Preview crop when ready.</p>
 <canvas></canvas>
+<div class=actions><button id=auto>Auto crop</button><button id=scan>Scan on</button></div>
 <div class=actions><button id=apply>Preview crop</button><button id=full>Full photo</button></div><p id=hint></p>
 <label>Brightness <output>100%</output><input id=light type=range min=75 max=155 value=100></label>
 <label>Contrast <output id=level>100%</output><input id=contrast type=range min=90 max=145 value=100></label>
@@ -31,9 +32,10 @@ canvas.adjust{touch-action:none;cursor:crosshair}
 <button id=send>Send to draft</button>
 </section>
 </fieldset>
-<p>Keep the one-touch in its sleeve. Lay it flat on a dark surface and fill the frame. Hold your phone parallel with flash off.</p>
+<p>Center the card on a dark surface. Leave all four corners visible. Hold your phone parallel with flash off.</p>
 <p>In dim light, bounce a lamp off a white wall beside the card. Move the lamp sideways until reflections leave the card.</p>
 <small>Photos go to the open draft. Review and save on your computer.</small>
+<script src="./scan.js"></script>
 <script>
 const $=s=>document.querySelector(s),controls=$('#controls'),side=$('#side'),review=$('#review'),light=$('#light'),canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
 const id=location.hash.slice(1),path='/cloud/pair/'+id,msg=$('#status')
@@ -62,6 +64,27 @@ async function start(){
 
 let points,editing=false,drag=-1
 const contrast=$('#contrast'),apply=$('#apply')
+let enhanced=true
+function autoCrop(){
+ const scale=420/Math.max(source.width,source.height)
+ const w=Math.round(source.width*scale),h=Math.round(source.height*scale)
+ canvas.width=angle%2?h:w
+ canvas.height=angle%2?w:h
+ ctx.save()
+ ctx.translate(canvas.width/2,canvas.height/2)
+ ctx.rotate(angle*Math.PI/2)
+ ctx.drawImage(source,-w/2,-h/2,w,h)
+ ctx.restore()
+ points=detectCard(ctx.getImageData(0,0,canvas.width,canvas.height))
+ if(points&&!validCorners(points))points=null
+ mode(false)
+ msg.textContent=points?'Auto crop ready. Check the edges before sending.':'No clear card edges. Showing the full photo. Tap Adjust corners to crop.'
+}
+$('#auto').onclick=autoCrop
+$('#scan').onclick=()=>{
+ enhanced=!enhanced
+ draw()
+}
 function resetCorners(){
  points=[[.2,.2],[.8,.2],[.8,.8],[.2,.8]]
  mode(true)
@@ -115,12 +138,13 @@ let preview
 canvas.onpointerdown=e=>{
  if(!editing||!e.isPrimary)return
  const r=canvas.getBoundingClientRect()
- let best=50
+ let best=Infinity
  points.forEach(([x,y],i)=>{
    const d=Math.hypot(x*r.width+r.left-e.clientX,y*r.height+r.top-e.clientY)
    if(d<best){best=d;drag=i}
  })
- if(drag>=0)canvas.setPointerCapture(e.pointerId)
+ canvas.setPointerCapture(e.pointerId)
+ canvas.onpointermove(e)
 }
 canvas.onpointermove=e=>{
  if(drag<0||!e.isPrimary)return
@@ -166,6 +190,10 @@ function draw(limit=1440){
  ctx.restore()
  let frame=ctx.getImageData(0,0,canvas.width,canvas.height)
  if(points&&!editing)frame=rectify(frame,points,limit)
+ $('#scan').textContent=enhanced?'Scan on':'Scan off'
+ $('#scan').setAttribute('aria-pressed',String(enhanced))
+ $('#scan').disabled=editing
+ if(enhanced&&!editing)enhanceCard(frame)
  const pixels=frame.data
  let bright=0,sum=0
  const gain=contrast.value/100,factor=light.value/100*gain,offset=128*(1-gain)
@@ -199,13 +227,13 @@ for(const input of document.querySelectorAll('input[type=file]'))input.onchange=
    angle=0
    contrast.value=100
    review.hidden=false
-   resetCorners()
-   msg.textContent='Review the photo or take another.'
+   enhanced=true
+   autoCrop()
  }catch{msg.textContent='Unable to open photo. Try a JPEG.'}
  finally{URL.revokeObjectURL(url);controls.disabled=false}
 }
-contrast.oninput=light.oninput=()=>draw()
-$('#rotate').onclick=()=>{angle++;if(points)resetCorners();else draw()}
+contrast.onchange=light.onchange=()=>draw()
+$('#rotate').onclick=()=>{angle++;autoCrop()}
 $('#send').onclick=async()=>{
  controls.disabled=true
  msg.textContent='Sending…'
