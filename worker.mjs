@@ -184,11 +184,22 @@ async function pairing(req,db,url){
     await db.prepare('DELETE FROM vault_pairs WHERE expires<=?').bind(Date.now()).run()
     const id=crypto.randomUUID(),expires=Date.now()+900000
     await db.prepare('INSERT INTO vault_pairs(id,expires) VALUES(?,?)').bind(id,expires).run()
+    await db.prepare('CREATE TABLE IF NOT EXISTS vault_links (previous TEXT PRIMARY KEY, target TEXT, expires INTEGER)').run()
+    await db.prepare('DELETE FROM vault_links WHERE expires<=?').bind(Date.now()).run()
+    const from=url.searchParams.get('from')
+    if(from&&/^[a-f0-9-]{36}$/.test(from)){
+      await db.prepare('INSERT OR IGNORE INTO vault_links(previous,target,expires) VALUES(?,?,?)').bind(from,id,expires).run()
+    }
     return json({id,expires})
   }
-  const match=url.pathname.match(/^\/cloud\/pair\/([a-f0-9-]{36})(?:\/(camera|front|back))?$/)
+  const match=url.pathname.match(/^\/cloud\/pair\/([a-f0-9-]{36})(?:\/(camera|front|back|next))?$/)
   if(!match)return fail(404,'Unknown pairing')
   const [,id,side]=match
+  if(side==='next'){
+    if(method!=='GET')return fail(405,'Method not allowed')
+    const link=await db.prepare('SELECT target FROM vault_links WHERE previous=? AND expires>?').bind(id,Date.now()).first()
+    return json({target:link?.target||null})
+  }
   if(side==='camera'&&method==='GET'){
     return new Response(null,{status:302,headers:{...privateHeaders,Location:'/camera/#'+id}})
   }

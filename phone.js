@@ -8,10 +8,10 @@ async function loadQR(){
    document.head.append(script)
  })
 }
-function phonePair(form,dialog,receive){
+function phonePair(form,dialog,receive,previous){
  const panel=document.createElement('div')
  panel.className='phone-pair'
- panel.innerHTML='<button type=button>Photograph with phone</button><div hidden><canvas aria-label="Scan with your phone camera"></canvas><p>Scan with your phone camera and sign in as the owner. Keep this draft open. Code lasts 15 minutes.</p><strong role=status></strong></div>'
+ panel.innerHTML='<button type=button>Photograph with phone</button><div hidden><canvas aria-label="Scan with your phone camera"></canvas><p>Scan with your phone camera and sign in as the owner. Keep this draft open. Code lasts 15 minutes. For batches, use Save + next in series here, then Next card on your phone.</p><strong role=status></strong></div>'
  form.querySelector('.photo-pair').before(panel)
  const button=panel.firstChild,details=panel.lastChild,status=panel.querySelector('strong')
  let current
@@ -19,11 +19,17 @@ function phonePair(form,dialog,receive){
    clearTimeout(session.timer)
    if(session.path)cloudRequest(session.path,{method:'DELETE',keepalive:true}).catch(()=>{})
    if(current!==session)return
+   delete form.pairId
    current=null
    details.hidden=true
    button.textContent='Photograph with phone'
  }
- dialog.addEventListener('close',()=>{if(current)end(current)},{once:true})
+ function cleanup(){
+   if(form.isConnected&&dialog.open)return
+   dialog.removeEventListener('close',cleanup)
+   if(current)end(current)
+ }
+ dialog.addEventListener('close',cleanup)
  const active=s=>current===s&&dialog.open&&form.isConnected
  async function poll(s){
    if(!active(s))return end(s)
@@ -47,7 +53,7 @@ function phonePair(form,dialog,receive){
      if(active(s))s.timer=setTimeout(()=>poll(s),2500)
    }
  }
- button.onclick=async()=>{
+ async function connect(from){
    if(current)return end(current)
    const s=current={}
    button.textContent='Cancel pairing'
@@ -55,13 +61,15 @@ function phonePair(form,dialog,receive){
    try{
      await loadQR()
      if(!active(s))return
-     const {id,expires}=await cloudRequest('/cloud/pair',{method:'POST'})
+     const {id,expires}=await cloudRequest('/cloud/pair'+(from?'?from='+from:''),{method:'POST'})
      s.path='/cloud/pair/'+id
      s.expires=expires
      if(!active(s))return end(s)
      await window.VaultQR.toCanvas(panel.querySelector('canvas'),location.origin+s.path+'/camera',{width:220})
      if(!active(s))return
+     form.pairId=id
      button.textContent='End pairing'
+     if(from)panel.querySelector('p').textContent='Tap Next card on your phone. Or scan this new code.'
      details.hidden=false
      poll(s)
    }catch{
@@ -71,4 +79,6 @@ function phonePair(form,dialog,receive){
      }
    }
  }
+ button.onclick=()=>connect()
+ if(previous)connect(previous)
 }

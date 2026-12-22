@@ -18,6 +18,7 @@ canvas.adjust{touch-action:none;cursor:crosshair}
 <b>VAULT / CARDS</b><h1>Photograph your card</h1>
 <p role=status id=status>Checking pairing…</p>
 <fieldset disabled id=controls>
+<button id=next>Next card</button>
 <select id=side aria-label="Photo side"><option value=front>Front</option><option value=back>Back</option></select>
 <label class=take>Take photo<input hidden type=file capture=environment accept="image/*"></label>
 <label class=take style="background:#252a2d;color:white">Choose from library<input hidden type=file accept="image/*"></label>
@@ -38,7 +39,7 @@ canvas.adjust{touch-action:none;cursor:crosshair}
 <script src="./scan.js"></script>
 <script>
 const $=s=>document.querySelector(s),controls=$('#controls'),side=$('#side'),review=$('#review'),light=$('#light'),canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
-const id=location.hash.slice(1),path='/cloud/pair/'+id,msg=$('#status')
+let id=location.hash.slice(1),path='/cloud/pair/'+id,msg=$('#status')
 let source,angle=0,ended=false
 async function request(suffix='',options={}){
  const res=await fetch(path+suffix,{...options,redirect:'manual',cache:'no-store'})
@@ -51,6 +52,23 @@ async function request(suffix='',options={}){
    throw Error('Could not connect. Please try again.')
  }
  return res.json()
+}
+$('#next').onclick=async()=>{
+ if(!review.hidden&&!confirm('Discard this unsent photo and check for the next card?'))return
+ controls.disabled=true
+ try{
+   const {target}=await request('/next')
+   if(!target){msg.textContent='Use Save + next in series on your computer first, then tap Next card.';return}
+   id=target
+   path='/cloud/pair/'+id
+   history.replaceState(null,'','#'+id)
+   review.hidden=true
+   source=null
+   points=null
+   side.value='front'
+   await start()
+ }catch(e){msg.textContent=e.message}
+ finally{controls.disabled=ended}
 }
 async function start(){
  if(!/^[a-f0-9-]{36}$/.test(id)){msg.textContent='Scan the code in the Vault card editor.';return}

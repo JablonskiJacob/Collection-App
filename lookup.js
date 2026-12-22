@@ -95,3 +95,74 @@ function checklistStrip(){
     <button onclick="lookupCard(null,group)">View checklist ↗</button>
   </div>`
 }
+
+function stockLookup(form,receive){
+ const panel=document.createElement('details')
+ panel.className='stock'
+ panel.innerHTML=`<summary>Find a stock photo</summary>
+ <p>Check the card number and finish before choosing a photo. Searches open in a new tab.</p>
+ <input type=search aria-label="Photo search" placeholder="Enter player or set">
+ <nav aria-label="Stock photo sources"></nav>
+ <label>Use image for <select><option value=front>Front</option><option value=back>Back</option></select></label>
+ <button type=button>Paste copied image</button>
+ <p role=status>Copy an image you have permission to use, then paste here or press Ctrl+V. You can also drop an image file here.</p>`
+ form.querySelector('.photo-pair').before(panel)
+ const input=panel.querySelector('input'),nav=panel.querySelector('nav'),side=panel.querySelector('select'),status=panel.querySelector('[role=status]')
+ function links(){
+   const q=input.value.trim()
+   nav.replaceChildren()
+   if(!q)return
+   const term=encodeURIComponent(q)
+   const sources=[['Google Images','https://www.google.com/search?udm=2&q='+term],['eBay','https://www.ebay.com/sch/i.html?_nkw='+term],['COMC','https://www.comc.com/Cards,='+term]]
+   if(/2024.*prizm.*maddy siegrist #94 pulsar/i.test(q))sources.unshift(['Maddy #94 listing','https://www.ebay.com/itm/257761707969'])
+   for(const [name,url] of sources){
+     const a=document.createElement('a')
+     a.textContent=name;a.href=url;a.target='_blank';a.rel='noopener noreferrer'
+     nav.append(a)
+   }
+ }
+ function refresh(){
+   const data=new FormData(form),c=Object.fromEntries(data)
+   classify(c,data)
+   input.value=[c.year,c.maker,c.product,c.league,c.player,c.number&&'#'+normalizedNumber(c.number),c.insert,parallelLabel(c),...c.tags.filter(t=>/auto|rookie|relic|patch/i.test(t)),side.value==='back'?'card back':''].filter(Boolean).join(' ')
+   links()
+ }
+ panel.ontoggle=()=>{if(panel.open)refresh()}
+ form.addEventListener('change',e=>{if(panel.open&&(e.target===form||e.target.name))refresh()})
+ side.onchange=refresh
+ input.oninput=links
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();nav.querySelector('a')?.click()}}
+ let busy=false
+ async function paste(file){
+   if(busy)return
+   if(!file?.type.startsWith('image/')){status.textContent='Copy the image itself, or drop a photo file here.';return}
+   const slot=side.value
+   busy=true
+   status.textContent='Preparing preview…'
+   try{
+     const src=await resizePhoto(file)
+     if(!form.isConnected)return
+     const prior=form.querySelector(slot==='front'?'.thumb img':'.backthumb img')
+     if(prior&&!confirm('Replace the '+slot+' photo in this draft?')){status.textContent='Current photo kept.';return}
+     receive(slot,src,'Stock photo')
+     status.textContent='Added to the '+slot+' preview. Save the card to keep it.'
+   }catch{status.textContent='Could not read that image. Try a JPEG or PNG.'}
+   finally{busy=false}
+ }
+ form.addEventListener('paste',e=>{
+   if(!panel.open||!e.clipboardData?.files.length)return
+   e.preventDefault()
+   paste(e.clipboardData.files[0])
+ })
+ panel.ondragover=e=>e.preventDefault()
+ panel.ondrop=e=>{e.preventDefault();paste(e.dataTransfer.files[0])}
+ panel.querySelector('button').onclick=async()=>{
+   try{
+     for(const item of await navigator.clipboard.read()){
+       const type=item.types.find(t=>t.startsWith('image/'))
+       if(type)return paste(await item.getType(type))
+     }
+     paste(null)
+   }catch{status.textContent='Press Ctrl+V (Mac ⌘V) or drop an image file here.'}
+ }
+}

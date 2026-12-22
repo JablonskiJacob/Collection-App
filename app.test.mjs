@@ -379,3 +379,39 @@ test('Scan finds a tilted inner card, ignores a larger case and declines a blank
  assert.equal(frame.data[3],255)
  assert.equal(frame.data[0],frame.data[1])
 })
+
+test('Stock search includes parallel and run while excluding private values',async t=>{
+ const {w,$,wait}=await load(t,database(t))
+ $('#add').click()
+ const el=$('#entry').elements
+ for(const [key,v] of Object.entries({player:'Maddy Siegrist',year:'2024',maker:'Panini',product:'Prizm',league:'WNBA',number:'94',purchasePrice:'33.78',parallel:'Pulsar'}))el[key].value=v
+ el.variant.checked=true
+ el.parallel.disabled=false
+ $('.stock').open=true
+ await wait(()=>$('.stock a'))
+ const query=$('.stock input').value
+ assert.match(query,/Maddy Siegrist #94 Pulsar \/499/)
+ assert.doesNotMatch(query,/33.78/)
+ w.resizePhoto=async()=> 'data:image/jpeg;base64,/9j/2Q=='
+ const e=new w.Event('paste',{bubbles:true,cancelable:true})
+ e.clipboardData={files:[{type:'image/jpeg'}]}
+ $('#entry').dispatchEvent(e)
+ await wait(()=>$('.thumb img'))
+ assert.equal($('#filename').textContent,'Stock photo')
+})
+test('Save and next links a fresh phone session and rejects the previous destination',async t=>{
+ const env=database(t)
+ const {w,$,wait}=await load(t,env)
+ w.VaultQR={toCanvas:async()=>{}}
+ $('#add').click()
+ $('.phone-pair button').click()
+ await wait(()=>$('#entry').pairId)
+ const old=$('#entry').pairId
+ $('#entry').elements.player.value='Maddy Siegrist'
+ $('button[value=again]').click()
+ await wait(()=>$('#entry')?.pairId&&$('#entry').pairId!==old)
+ const call=(suffix,method='GET')=>api(new Request(origin+'/cloud/pair/'+old+suffix,{method,headers:{Origin:origin}}),env.DB)
+ assert.equal((await (await call('/next')).json()).target,$('#entry').pairId)
+ assert.equal((await call('')).status,410)
+ $('.phone-pair button').click()
+})

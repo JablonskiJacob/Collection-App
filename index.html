@@ -108,20 +108,22 @@ guide(f,c,i<0)
 if(again){$('keepPlayer').checked=again.keep;$('entry').querySelector('h2').textContent='Next card'}
 const photos=[['photo','image','filename','.thumb'],['backPhoto','imageBack','backfilename','.backthumb']]
 const mobile={}
-if(hosted&&owner)phonePair(f,box,(side,src)=>{
+function receivePhoto(side,src,origin='From phone'){
  const [field,key,label,selector]=photos[side==='front'?0:1]
  const input=el[field],img=document.createElement('img')
  input.value=''
  delete input.dataset.remove
  mobile[field]=src
  img.src=src
- img.alt=side+' from phone'
+ img.alt=side+' · '+origin
  f.querySelector(selector).replaceChildren(img)
- $(label).textContent='From phone'
+ $(label).textContent=origin
  const clear=input.closest('label').querySelector('.clear-photo')
  clear.hidden=false
  clear.textContent='Remove photo'
-})
+}
+stockLookup(f,receivePhoto)
+if(hosted&&owner)phonePair(f,box,receivePhoto,again?.previousPair)
 for(const [field,key,label,selector] of photos){
  const input=el[field]
  if(!input)continue

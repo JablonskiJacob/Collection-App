@@ -137,3 +137,10 @@
 .phone-pair button,.phone-pair strong{color:#23c9b5}
 .phone-pair canvas{display:block;margin:14px auto;border-radius:10px;max-width:100%}
 .phone-pair p{font-size:14px;line-height:1.5;max-width:36ch;margin:10px auto}
+#entry .stock{margin:12px 0;padding:12px;border:1px solid #344344;border-radius:12px}
+#entry .stock summary{color:#23c9b5;font-weight:650;cursor:pointer}
+#entry .stock p{color:#bcc5ca;font-size:13px;line-height:1.45}
+#entry .stock nav{position:static;display:flex;flex-wrap:wrap;gap:14px;margin:14px 0;background:none;padding:0;width:auto}
+#entry .stock a{color:#54dcce;font-size:14px}
+#entry .stock label{display:inline-flex;align-items:center;flex-direction:row;gap:8px;margin-right:12px}
+#entry .stock select{width:auto}

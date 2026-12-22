@@ -169,6 +169,7 @@ async function cloudSave(next,again,players=pcs.slice(2)){
     saving=false;box.inert=false;box.oncancel=null
   }
   if(saved){
+    if(again)again.previousPair=box.querySelector('#entry')?.pairId
     box.close();$('notice').textContent='';statusText('Saved to cloud ✓');render()
     if(again)edit(-1,again)
   }
