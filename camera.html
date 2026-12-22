@@ -7,8 +7,12 @@ h1{font-size:26px;margin:6px 0}b,#status{color:#23c9b5}b{letter-spacing:.18em;fo
 p{color:#c0c7ca;margin:12px 0}fieldset{border:none;margin:0;padding:0;min-width:0}
 button,select,.take{display:block;width:100%;padding:14px;background:#252a2d;border:1px solid #42484a;border-radius:12px;font:inherit;font-weight:600;text-align:center;color:white;margin:9px 0}
 .take,#send{background:#23c9b5;color:#06221e}input{width:100%;accent-color:#23c9b5}
-canvas{display:block;max-width:100%;max-height:43vh;margin:auto;border-radius:6px}
+canvas{display:block;max-width:100%;max-height:54vh;margin:auto;border-radius:6px}
 #hint{color:#ffd691}button:disabled,fieldset:disabled{opacity:.55}small{color:#acb5b8}
+
+canvas.adjust{touch-action:none;cursor:crosshair}
+.actions{display:flex;gap:8px}
+#apply{color:#23c9b5}
 </style>
 <body>
 <b>VAULT / CARDS</b><h1>Photograph your card</h1>
@@ -18,8 +22,11 @@ canvas{display:block;max-width:100%;max-height:43vh;margin:auto;border-radius:6p
 <label class=take>Take photo<input hidden type=file capture=environment accept="image/*"></label>
 <label class=take style="background:#252a2d;color:white">Choose from library<input hidden type=file accept="image/*"></label>
 <section hidden id=review>
-<canvas></canvas><p id=hint></p>
+<p id=help>Drag the four dots to the card corners inside the case. Preview to straighten.</p>
+<canvas></canvas>
+<div class=actions><button id=apply>Preview crop</button><button id=full>Full photo</button></div><p id=hint></p>
 <label>Brightness <output>100%</output><input id=light type=range min=75 max=155 value=100></label>
+<label>Contrast <output id=level>100%</output><input id=contrast type=range min=90 max=145 value=100></label>
 <button id=rotate>Rotate 90°</button>
 <button id=send>Send to draft</button>
 </section>
@@ -52,8 +59,103 @@ async function start(){
    msg.textContent='Connected · '+(state.front_id&&state.back_id?'Both photos sent':state.front_id?'Front sent':state.back_id?'Back sent':'Ready for photos')
  }catch(e){msg.textContent=e.message+' Reopen the QR link to reconnect.'}
 }
+
+let points,editing=false,drag=-1
+const contrast=$('#contrast'),apply=$('#apply')
+function resetCorners(){
+ points=[[.2,.2],[.8,.2],[.8,.8],[.2,.8]]
+ mode(true)
+}
+function mode(on){
+ editing=on
+ drag=-1
+ canvas.classList.toggle('adjust',on)
+ $('#send').disabled=on
+ $('#help').hidden=!on
+ apply.textContent=on?'Preview crop':'Adjust corners'
+ $('#full').hidden=!on&&!points
+ draw()
+}
+apply.onclick=()=>{
+ if(!points)return resetCorners()
+ if(editing&&!validCorners(points)){
+   $('#hint').textContent='Keep the dots in order around the card.'
+   return
+ }
+ mode(!editing)
+}
+$('#full').onclick=()=>{points=null;mode(false)}
+function validCorners(p){
+ return p.every(([x,y],i)=>{
+   const [u,v]=p[(i+1)%4],[a,b]=p[(i+2)%4]
+   return (u-x)*(b-y)-(v-y)*(a-x)>.005
+ })
+}
+function handles(){
+ ctx.putImageData(preview,0,0)
+ const w=canvas.width,h=canvas.height,k=w/(canvas.getBoundingClientRect().width||320)
+ ctx.beginPath()
+ points.forEach(([x,y])=>ctx.lineTo(x*w,y*h))
+ ctx.closePath()
+ ctx.strokeStyle='#23ffdf'
+ ctx.lineWidth=2*k
+ ctx.stroke()
+ ctx.rect(0,0,w,h)
+ ctx.fillStyle='#0008'
+ ctx.fill('evenodd')
+ for(const [x,y] of points){
+   ctx.beginPath()
+   ctx.arc(x*w,y*h,10*k,0,Math.PI*2)
+   ctx.stroke()
+   ctx.fillStyle='#00362e88'
+   ctx.fill()
+ }
+}
+let preview
+canvas.onpointerdown=e=>{
+ if(!editing||!e.isPrimary)return
+ const r=canvas.getBoundingClientRect()
+ let best=50
+ points.forEach(([x,y],i)=>{
+   const d=Math.hypot(x*r.width+r.left-e.clientX,y*r.height+r.top-e.clientY)
+   if(d<best){best=d;drag=i}
+ })
+ if(drag>=0)canvas.setPointerCapture(e.pointerId)
+}
+canvas.onpointermove=e=>{
+ if(drag<0||!e.isPrimary)return
+ const r=canvas.getBoundingClientRect(),clip=n=>Math.max(0,Math.min(1,n))
+ points[drag]=[clip((e.clientX-r.left)/r.width),clip((e.clientY-r.top)/r.height)]
+ handles()
+}
+canvas.onlostpointercapture=()=>{drag=-1}
+// Map the output rectangle back into the four selected source corners.
+function rectify(frame,p,limit){
+ const {width:w,height:h,data:src}=frame
+ const [[a,b],[c,d],[e,f],[g,h0]]=p.map(([x,y])=>[x*(w-1),y*(h-1)])
+ const det=(c-e)*(h0-f)-(g-e)*(d-f)
+ const u=((a-c+e-g)*(h0-f)-(b-d+f-h0)*(g-e))/det
+ const v=((b-d+f-h0)*(c-e)-(a-c+e-g)*(d-f))/det
+ const horizontal=Math.hypot(c-a,d-b)>Math.hypot(g-a,h0-b)
+ const W=canvas.width=horizontal?limit:Math.round(limit*5/7)
+ const H=canvas.height=horizontal?Math.round(limit*5/7):limit
+ const output=ctx.createImageData(W,H)
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+   const x=i/(W-1),y=j/(H-1),z=1+u*x+v*y
+   const sx=Math.max(0,Math.min(w-1,(a+((1+u)*c-a)*x+((1+v)*g-a)*y)/z))
+   const sy=Math.max(0,Math.min(h-1,(b+((1+u)*d-b)*x+((1+v)*h0-b)*y)/z))
+   const ix=Math.min(w-2,Math.floor(sx)),iy=Math.min(h-2,Math.floor(sy))
+   const dx=sx-ix,dy=sy-iy,t=4*(j*W+i)
+   for(let k=0;k<3;k++){
+     const m=4*(iy*w+ix)+k,n=m+4*w
+     output.data[t+k]=(1-dy)*((1-dx)*src[m]+dx*src[m+4])+dy*((1-dx)*src[n]+dx*src[n+4])
+   }
+   output.data[t+3]=255
+ }
+ return output
+}
 function draw(limit=1440){
- const scale=Math.min(1,limit/Math.max(source.width,source.height))
+ const scale=Math.min(1,(points&&!editing?2160:limit)/Math.max(source.width,source.height))
  const w=Math.round(source.width*scale),h=Math.round(source.height*scale)
  canvas.width=angle%2?h:w
  canvas.height=angle%2?w:h
@@ -62,19 +164,24 @@ function draw(limit=1440){
  ctx.rotate(angle*Math.PI/2)
  ctx.drawImage(source,-w/2,-h/2,w,h)
  ctx.restore()
- const frame=ctx.getImageData(0,0,canvas.width,canvas.height),pixels=frame.data
+ let frame=ctx.getImageData(0,0,canvas.width,canvas.height)
+ if(points&&!editing)frame=rectify(frame,points,limit)
+ const pixels=frame.data
  let bright=0,sum=0
- const factor=light.value/100
+ const gain=contrast.value/100,factor=light.value/100*gain,offset=128*(1-gain)
  for(let i=0;i<pixels.length;i+=4){
-   pixels[i]*=factor
-   pixels[i+1]*=factor
-   pixels[i+2]*=factor
-   if(Math.min(pixels[i],pixels[i+1],pixels[i+2])>248)bright++
+   pixels[i]=pixels[i]*factor+offset
+   pixels[i+1]=pixels[i+1]*factor+offset
+   pixels[i+2]=pixels[i+2]*factor+offset
+   if(Math.min(pixels[i],pixels[i+1],pixels[i+2])>242)bright++
    sum+=pixels[i]*.21+pixels[i+1]*.72+pixels[i+2]*.07
  }
- ctx.putImageData(frame,0,0)
+ preview=editing?frame:null
+ if(editing)handles()
+ else ctx.putImageData(frame,0,0)
+ $('#level').value=contrast.value+'%'
  $('output').value=light.value+'%'
- $('#hint').textContent=bright*4/pixels.length>.035?'Possible glare or white borders. Check detail before sending.':sum*4/pixels.length<65?'Looks dim. Try more side light or raise brightness.':''
+ $('#hint').textContent=bright*4/pixels.length>.008?'Possible glare or white borders. Check the face and lettering. If detail is lost, shift the light and retake.':sum*4/pixels.length<65?'Looks dim. Try more side light or raise brightness.':''
 }
 for(const input of document.querySelectorAll('input[type=file]'))input.onchange=async()=>{
  const file=input.files[0]
@@ -90,14 +197,15 @@ for(const input of document.querySelectorAll('input[type=file]'))input.onchange=
    await source.decode()
    light.value=100
    angle=0
-   draw()
+   contrast.value=100
    review.hidden=false
+   resetCorners()
    msg.textContent='Review the photo or take another.'
  }catch{msg.textContent='Unable to open photo. Try a JPEG.'}
  finally{URL.revokeObjectURL(url);controls.disabled=false}
 }
-light.oninput=()=>draw()
-$('#rotate').onclick=()=>{angle++;draw()}
+contrast.oninput=light.oninput=()=>draw()
+$('#rotate').onclick=()=>{angle++;if(points)resetCorners();else draw()}
 $('#send').onclick=async()=>{
  controls.disabled=true
  msg.textContent='Sending…'
@@ -113,6 +221,7 @@ $('#send').onclick=async()=>{
    if(side.value==='front')side.value='back'
    review.hidden=true
    source=null
+   points=null
  }catch(e){msg.textContent=e.message}
  finally{controls.disabled=ended}
 }

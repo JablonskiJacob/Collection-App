@@ -344,3 +344,18 @@ test('Phone sends both sides into one private draft and closing invalidates the 
  assert.equal(env.objects.size,2)
  assert.equal((await call('/front','PUT',front)).status,410)
 })
+
+test('Camera crop maps a trapezoid to a standard card without drawing guides into the output',()=>{
+ const script=readFileSync('dist/camera/index.html','utf8').split('<script>')[1].split('</script>')[0]
+ const ctx={createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)})}
+ const {rectify,validCorners}=new Function('canvas','ctx',script.slice(script.indexOf('function validCorners'),script.indexOf('let preview'))+script.slice(script.indexOf('function rectify'),script.indexOf('function draw('))+';return {rectify,validCorners}')({},ctx)
+ const src=ctx.createImageData(11,11)
+ for(let i=0;i<121;i++)src.data[4*i]=i
+ const p=[[.2,.1],[.8,.1],[.9,.9],[.1,.9]]
+ assert.ok(validCorners(p))
+ assert.ok(!validCorners([p[0],p[2],p[1],p[3]]))
+ const result=rectify(src,p,7)
+ assert.deepEqual([result.width,result.height],[5,7])
+ assert.deepEqual([0,4,34,30].map(i=>result.data[4*i]),[13,19,108,100])
+ assert.equal(result.data[4*17+1],0)
+})
