@@ -416,32 +416,35 @@ test('Save and next links a fresh phone session and rejects the previous destina
  $('.phone-pair button').click()
 })
 
-test('Owner can pick a search thumbnail and adjust the binder without saving the key',async t=>{
+
+test('Binder zoom stays on the front, resets and saves without an API',async t=>{
  const env=database(t)
  const {w,$,wait}=await load(t,env)
- const fetch=w.fetch
- w.fetch=async(path,options)=>{
-   if(path==='/cloud/stock')return Response.json({items:[{id:'ABC1234',title:'Test card'}]})
-   if(path==='/cloud/stock/ABC1234?full=1')return new Response('test',{headers:{'Content-Type':'image/jpeg'}})
-   return fetch(path,options)
- }
  w.resizePhoto=async()=> 'data:image/jpeg;base64,/9j/2Q=='
  $('#add').click()
  $('#entry').elements.player.value='Example'
  $('.stock').open=true
  await wait(()=>$('.stock nav a'))
- $('.stock-picker input').value='secret-test'
- $('.stock-picker button').click()
- await wait(()=>$('.stock-results button'))
- $('.stock-results button').click()
- await wait(()=>$('.thumb img'))
- $('.photo-fit input').value='140'
- $('.photo-fit input').oninput()
+ assert.equal($('.stock input[type=password]'),null)
+ for(const side of ['front','back']){
+   $('.stock select').value=side
+   const e=new w.Event('paste',{bubbles:true,cancelable:true})
+   e.clipboardData={files:[{type:'image/jpeg'}]}
+   $('#entry').dispatchEvent(e)
+   await wait(()=>$(side==='front'?'.thumb img':'.backthumb img'))
+ }
+ const slider=$('.photo-fit input')
+ function zoom(n){slider.value=n;slider.dispatchEvent(new w.Event('input',{bubbles:true}))}
+ zoom(125)
+ assert.equal($('.thumb').style.getPropertyValue('--fit'),'1.25')
+ assert.equal($('.backthumb').style.getPropertyValue('--fit'),'')
+ assert.equal($('.photo-fit output').value,'125%')
+ $('.photo-fit button').click()
+ assert.equal(slider.value,'100')
+ zoom(140)
  $('#entry .primary').click()
  await wait(()=>$('.tile'))
  assert.equal($('.tile-frame').style.getPropertyValue('--fit'),'1.4')
- const owner=await (await api(new Request(origin+'/cloud/library'),env.DB)).text()
- assert.doesNotMatch(owner,/secret-test/)
  const visitor=await (await publicApi(new Request(origin+'/showcase/library'),env)).json()
  assert.equal(visitor.cards[0].photoZoom,140)
 })

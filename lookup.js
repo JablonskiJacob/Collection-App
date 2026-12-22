@@ -100,7 +100,7 @@ function stockLookup(form,receive){
  const panel=document.createElement('details')
  panel.className='stock'
  panel.innerHTML=`<summary>Find a stock photo</summary>
- <p>Check the card number and finish before choosing a photo. Search here or use the external links below.</p>
+ <p>Check the card number and finish before choosing a photo. Search links open in a new tab.</p>
  <input type=search aria-label="Photo search" placeholder="Enter player or set">
  <nav aria-label="Stock photo sources"></nav>
  <label>Use image for <select><option value=front>Front</option><option value=back>Back</option></select></label>
@@ -132,7 +132,6 @@ function stockLookup(form,receive){
  side.onchange=refresh
  input.oninput=links
  input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();nav.querySelector('a')?.click()}}
- if(hosted&&owner)stockGallery(panel,input,paste)
  let busy=false
  async function paste(file){
    if(busy)return
@@ -169,85 +168,25 @@ function stockLookup(form,receive){
  }
 }
 
+
 function photoFit(form,card){
  const thumb=form.querySelector('.thumb')
- const label=document.createElement('label')
- label.className='photo-fit'
- label.innerHTML='Binder zoom <span></span><input type=range min=100 max=200 name=photoZoom>'
- const slider=label.querySelector('input')
+ const panel=document.createElement('div')
+ panel.className='photo-fit'
+ panel.innerHTML='<label for="binderScale">Front · Binder zoom <output></output></label><button type="button">Reset</button><input id="binderScale" type="range" min="100" max="200" name="photoZoom">'
+ const slider=panel.querySelector('input')
  slider.value=Math.round(zoomFor(card)*100)
  function update(){
-   label.hidden=!thumb.querySelector('img')
+   panel.hidden=!thumb.querySelector('img')
+   slider.disabled=panel.hidden
    thumb.style.setProperty('--fit',slider.value/100)
-   label.querySelector('span').textContent=slider.value+'%'
+   panel.querySelector('output').value=slider.value+'%'
+   panel.querySelector('button').disabled=slider.value==='100'
  }
- slider.oninput=update
+ slider.oninput=e=>{e?.stopPropagation();update()}
+ slider.onchange=e=>e.stopPropagation()
+ panel.querySelector('button').onclick=()=>{slider.value='100';update()}
  new MutationObserver(update).observe(thumb,{childList:true})
- form.querySelector('.photo-pair').after(label)
+ form.querySelector('.photo-pair').after(panel)
  update()
-}
-let stockKey=''
-function stockGallery(panel,input,paste){
- const wrap=document.createElement('div')
- wrap.className='stock-picker'
- wrap.innerHTML=`<button type=button>Search eBay photos</button>
- <details><summary>Connect SerpApi</summary>
- <p>Get a <a href="https://serpapi.com/manage-api-key" target="_blank" rel="noopener noreferrer">free API key</a>. Vault sends the search text and key through the owner-only Worker to SerpApi. The key stays in memory until reload.</p>
- <input type=password autocomplete=off placeholder="SerpApi key" aria-label="SerpApi key">
- <button type=button>Forget key</button></details>
- <p role=status>Choose only photos you have permission to use. Check the parallel and serial number.</p>
- <div class=stock-results></div>`
- panel.querySelector('nav').before(wrap)
- const [search,forget]=wrap.querySelectorAll('button'),key=wrap.querySelector('input'),results=wrap.lastElementChild,note=wrap.querySelector('[role=status]')
- const setup=wrap.querySelector('details')
- let last='',pending=false
- forget.onclick=()=>{stockKey=key.value='';note.textContent='Key cleared.'}
- key.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search.click()}}
- input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search.click()}}
- search.onclick=async()=>{
-   const q=input.value.trim()
-   if(!q||pending)return
-   if(q===last&&results.childElementCount){note.textContent='Showing the previous matches.';return}
-   pending=true
-   search.disabled=true
-   results.replaceChildren()
-   note.textContent='Looking for matching listings…'
-   if(key.value.trim())stockKey=key.value.trim()
-   key.value=''
-   try{
-     const {items}=await cloudRequest('/cloud/stock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,key:stockKey})})
-     setup.open=false
-     last=q
-     note.textContent=items.length?'Results for '+q+'. Pick a photo to preview.':'No matches. Try removing the print run or card number.'
-     for(const item of items){
-       const box=document.createElement('div'),btn=document.createElement('button'),img=document.createElement('img')
-       btn.type='button'
-       img.loading='lazy'
-       img.alt=item.title
-       img.src='/cloud/stock/'+item.id
-       img.onerror=()=>{box.remove();if(!results.children.length)note.textContent='Listing images unavailable. Try a different search.'}
-       btn.append(img,document.createTextNode(item.title))
-       btn.onclick=async()=>{
-         btn.disabled=true
-         try{
-           const photo=await cloudRequest(img.getAttribute('src')+'?full=1',{},true).catch(()=>cloudRequest(img.getAttribute('src'),{},true))
-           await paste(photo)
-         }catch{note.textContent='Image unavailable. Try another listing.'}
-         finally{btn.disabled=false}
-       }
-       box.append(btn)
-       if(item.listing){
-         const link=document.createElement('a')
-         link.textContent='View listing ↗'
-         link.target='_blank';link.rel='noopener noreferrer'
-         link.href='https://www.ebay.com/itm/'+item.listing
-         box.append(link)
-       }
-       results.append(box)
-     }
-   }catch(e){
-     if([428,422].includes(e.status)){setup.open=true;note.textContent='Enter a valid SerpApi key above, then search again.'}
-     else note.textContent=e.status===429?'Search quota reached.':'Search unavailable. Try the external links below.'
-   }finally{pending=false;search.disabled=false}
- }
 }
