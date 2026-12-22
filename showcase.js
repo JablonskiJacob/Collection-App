@@ -95,7 +95,7 @@ function renderShowcase(cards){
     grid.className=results.length?'sc-grid':'sc-empty'
     grid.innerHTML=results.length?results.slice(0,shown).map((c,i)=>`
       <button class="sc-card" data-card="${i}">
-        <div class="sc-front">${front(c)}${c.featured===true?'<span aria-label="Featured">★</span>':''}</div>
+        <div class="sc-front" style="--fit:${zoomFor(c)}">${front(c)}${c.featured===true?'<span aria-label="Featured">★</span>':''}</div>
         <b>${esc(c.player)}</b><small>${title(c)}</small>
         <small>${line([c.insert||kind(c),parallelLabel(c),c.tags.includes('Rookie')?'RC':'',c.tags.includes('Autograph')?'Auto':''])}</small>
       </button>`).join(''):'<h2>No matching cards</h2><p>Try another search or clear the filters.</p>'

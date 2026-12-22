@@ -141,6 +141,7 @@ export default {
     if (path !== '/cloud' && !path.startsWith('/cloud/')) return env.ASSETS.fetch(req)
     if (!(await authorized(req, env))) return fail(403, 'Owner access required')
     try {
+      if(path.startsWith('/cloud/stock'))return await stock(req,env)
       return await api(req, env.DB, env.PHOTOS)
     } catch {
       return fail(503, 'Library unavailable')
@@ -224,4 +225,38 @@ async function pairing(req,db,url){
   const result=await db.prepare('UPDATE vault_pairs SET '+side+'=?, '+side+'_id=? WHERE id=? AND expires>?')
     .bind(image,crypto.randomUUID(),id,Date.now()).run()
   return result.meta.changes?json({received:true}):gone()
+}
+
+export async function stock(req,env,send=fetch){
+ const url=new URL(req.url)
+ const match=url.pathname.match(/^\/cloud\/stock\/([a-zA-Z0-9_~-]{6,64})$/)
+ if(match&&req.method==='GET'){
+   const size=url.searchParams.has('full')?1200:300
+   const image=await send('https://i.ebayimg.com/images/g/'+match[1]+'/s-l'+size+'.jpg',{redirect:'error'})
+   if(!image.ok||!/^image\/(jpeg|png|webp)$/i.test(image.headers.get('content-type'))||Number(image.headers.get('content-length'))>8000000)return fail(404,'Image unavailable')
+   return new Response(image.body,{headers:{...privateHeaders,'Content-Type':image.headers.get('content-type')}})
+ }
+ if(req.method!=='POST'||url.pathname!=='/cloud/stock')return fail(405,'Method not allowed')
+ if(req.headers.get('origin')!==url.origin)return fail(403,'Same origin required')
+ const body=await readBody(req)
+ if(!body||body.length>2048)return fail(400,'Invalid search')
+ const {q,key}=JSON.parse(body)
+ if(typeof q!=='string'||!q.trim()||q.length>240)return fail(400,'Invalid search')
+ const token=env.SERPAPI_KEY||key
+ if(!token)return fail(428,'Search key needed')
+ if(typeof token!=='string'||!/^[a-zA-Z0-9_-]{20,128}$/.test(token))return fail(422,'Invalid key')
+ const params=new URLSearchParams({engine:'ebay',_nkw:q,api_key:token})
+ const result=await send('https://serpapi.com/search.json?'+params,{redirect:'error'})
+ if(!result.ok)return fail([401,403].includes(result.status)?422:result.status===429?429:502,'Search unavailable')
+ const payload=await result.json()
+ if(payload.error&&!Array.isArray(payload.organic_results))return fail(502,'No search results available')
+ const items=[]
+ for(const item of payload.organic_results||[]){
+   const id=item.thumbnail?.match(/^https:\/\/i\.ebayimg\.com\/(?:thumbs\/)?images\/g\/([a-zA-Z0-9_~-]{6,64})\//)?.[1]
+   if(!id||!item.title||items.some(x=>x.id===id))continue
+   const listing=String(item.link).match(/^https:\/\/www\.ebay\.com\/itm\/(?:[^/]+\/)?(\d+)/)?.[1]
+   items.push({id,title:String(item.title).slice(0,180),listing})
+   if(items.length===18)break
+ }
+ return json({items})
 }

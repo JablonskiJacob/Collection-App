@@ -49,3 +49,16 @@ test('Private photos require an owner, write only once and round-trip outside D1
  sql.close()
 })
 
+
+test('Stock search restricts requests to owner, same origin and eBay image IDs',async()=>{
+ const {stock}=await import('./worker.mjs')
+ const search=(site,key)=>request('stock',{method:'POST',headers:{Origin:site},body:JSON.stringify({q:'Maddy',key})})
+ assert.equal((await worker.fetch(search(origin),{})).status,403)
+ assert.equal((await stock(search('https://other.test'),{})).status,403)
+ assert.equal((await stock(search(origin),{})).status,428)
+ const result=await stock(search(origin,'a'.repeat(64)),{},async()=>Response.json({organic_results:[
+   {thumbnail:'https://i.ebayimg.com/images/g/Good_123/s-l500.webp',title:'Card'},
+   {thumbnail:'https://example.org/images/g/Bad_123/s-l500.webp',title:'Bad'}
+ ]}))
+ assert.deepEqual((await result.json()).items,[{id:'Good_123',title:'Card'}])
+})

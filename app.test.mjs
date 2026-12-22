@@ -388,7 +388,7 @@ test('Stock search includes parallel and run while excluding private values',asy
  el.variant.checked=true
  el.parallel.disabled=false
  $('.stock').open=true
- await wait(()=>$('.stock a'))
+ await wait(()=>$('.stock nav a'))
  const query=$('.stock input').value
  assert.match(query,/Maddy Siegrist #94 Pulsar \/499/)
  assert.doesNotMatch(query,/33.78/)
@@ -414,4 +414,34 @@ test('Save and next links a fresh phone session and rejects the previous destina
  assert.equal((await (await call('/next')).json()).target,$('#entry').pairId)
  assert.equal((await call('')).status,410)
  $('.phone-pair button').click()
+})
+
+test('Owner can pick a search thumbnail and adjust the binder without saving the key',async t=>{
+ const env=database(t)
+ const {w,$,wait}=await load(t,env)
+ const fetch=w.fetch
+ w.fetch=async(path,options)=>{
+   if(path==='/cloud/stock')return Response.json({items:[{id:'ABC1234',title:'Test card'}]})
+   if(path==='/cloud/stock/ABC1234?full=1')return new Response('test',{headers:{'Content-Type':'image/jpeg'}})
+   return fetch(path,options)
+ }
+ w.resizePhoto=async()=> 'data:image/jpeg;base64,/9j/2Q=='
+ $('#add').click()
+ $('#entry').elements.player.value='Example'
+ $('.stock').open=true
+ await wait(()=>$('.stock nav a'))
+ $('.stock-picker input').value='secret-test'
+ $('.stock-picker button').click()
+ await wait(()=>$('.stock-results button'))
+ $('.stock-results button').click()
+ await wait(()=>$('.thumb img'))
+ $('.photo-fit input').value='140'
+ $('.photo-fit input').oninput()
+ $('#entry .primary').click()
+ await wait(()=>$('.tile'))
+ assert.equal($('.tile-frame').style.getPropertyValue('--fit'),'1.4')
+ const owner=await (await api(new Request(origin+'/cloud/library'),env.DB)).text()
+ assert.doesNotMatch(owner,/secret-test/)
+ const visitor=await (await publicApi(new Request(origin+'/showcase/library'),env)).json()
+ assert.equal(visitor.cards[0].photoZoom,140)
 })

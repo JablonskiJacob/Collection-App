@@ -19,7 +19,8 @@ return [c.player,c.school,c.team].some(v=>(Object.hasOwn(alias,norm(v))?alias[no
 function shirt(name,num,color){return `<svg viewBox="0 0 180 210" aria-hidden="true"><defs><pattern id="mesh" width="4" height="4" patternUnits="userSpaceOnUse"><circle r=".9" fill="#0003"/></pattern></defs><path fill="#efeff3" stroke="${color}" stroke-width="6" d="M51 6L29 14Q31 69 9 76L11 204H169L171 76Q149 69 151 14L129 6Q90 58 51 6Z"/><path fill="url(#mesh)" d="M15 80L40 26L90 48L140 26L165 80V200H15Z"/><g fill="${color}" text-anchor="middle" font-family="Arial" font-weight="900"><text x="90" y="81" font-size="18">${esc(name.slice(0,11).toUpperCase())}</text><text x="90" y="165" font-size="90">${esc(num)}</text></g></svg>`}
 function art(c){let color=colors[Math.max(0,[...pcs,...teams].findIndex(g=>matches(c,g)))%colors.length],last=c.player.split(' ').at(-1)
 return c.image?`<img loading="lazy" alt="Card front" src="${esc(c.image)}">`:`<div class=face style="--tone:${color}">${esc(c.year)} · ${esc(c.sport)}${shirt(last,c.jersey||'★',color)}<strong>${esc(last)}</strong>${esc(c.tags[0]||'Collection')}</div>`}
-function tile(c){return `<button class=tile onclick="viewCard(${data().indexOf(c)})">${art(c)}<b>${c.hidden?'🔒 ':c.featured?'★ ':''}${esc(c.player)}${c.qty>1?' ×'+c.qty:''}</b><small>${esc([c.year,c.product,c.insert,parallelLabel(c),c.number?'#'+c.number:''].join(' '))}</small><small>${[c.tags.includes('Insert')?'Insert':'Base',...c.tags.filter(t=>!['Insert','Base'].includes(t)).map(t=>t==='Rookie'?'RC':t==='Autograph'?'Auto':t)].map(esc).join(' · ')}</small></button>`}
+function zoomFor(c){return Math.min(2,Math.max(1,Number(c.photoZoom)/100||1))}
+function tile(c){return `<button class=tile onclick="viewCard(${data().indexOf(c)})"><div class="tile-frame" style="--fit:${zoomFor(c)}">${art(c)}</div><b>${c.hidden?'🔒 ':c.featured?'★ ':''}${esc(c.player)}${c.qty>1?' ×'+c.qty:''}</b><small>${esc([c.year,c.product,c.insert,parallelLabel(c),c.number?'#'+c.number:''].join(' '))}</small><small>${[c.tags.includes('Insert')?'Insert':'Base',...c.tags.filter(t=>!['Insert','Base'].includes(t)).map(t=>t==='Rookie'?'RC':t==='Autograph'?'Auto':t)].map(esc).join(' · ')}</small></button>`}
 function go(p,g='',b=false){traits.clear();filters={};page=p;group=g;binder=b;offset=0;render()}
 function opts(a){return a.map(x=>`<option>${esc(x)}</option>`).join('')}
 function render(){
@@ -123,6 +124,7 @@ function receivePhoto(side,src,origin='From phone'){
  clear.textContent='Remove photo'
 }
 stockLookup(f,receivePhoto)
+photoFit(f,c)
 if(hosted&&owner)phonePair(f,box,receivePhoto,again?.previousPair)
 for(const [field,key,label,selector] of photos){
  const input=el[field]
@@ -163,6 +165,7 @@ f.onsubmit=async e=>{
 e.preventDefault()
 let form=new FormData(f),x=Object.fromEntries(form)
 delete x.photo;delete x.backPhoto
+if(!el.photoZoom||el.photoZoom.value==="100")delete x.photoZoom
 for(const k in x)x[k]=x[k].trim()
 classify(x,form);x.qty=Number(x.qty);if(c.id)x.id=c.id
 if(f.dataset.processing)return

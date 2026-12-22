@@ -26,6 +26,7 @@ function project(card) {
   }
   if (typeof card.photoId === 'string' && photoId.test(card.photoId)) {
     output.image = '/showcase/photos/'+card.photoId
+    if(Number.isInteger(+card.photoZoom)&&+card.photoZoom>100&&+card.photoZoom<=200)output.photoZoom=+card.photoZoom
   }
   if (typeof card.photoBackId === 'string' && photoId.test(card.photoBackId)) {
     output.imageBack = '/showcase/photos/'+card.photoBackId
